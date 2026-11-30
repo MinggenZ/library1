@@ -1,0 +1,123 @@
+import { useEffect } from 'react';
+import { Pencil, Trash2, X } from 'lucide-react';
+import { STATUS_LABELS, formatDateVN, formatVND } from '../utils/bookHelpers.js';
+import BookCover from './BookCover.jsx';
+import StarRating from './StarRating.jsx';
+
+/**
+ * Hộp thoại xem đầy đủ thông tin chi tiết của một quyển sách.
+ */
+export default function BookDetailModal({ book, onClose, onEdit, onDelete }) {
+  useEffect(() => {
+    if (!book) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [book, onClose]);
+
+  if (!book) return null;
+
+  const genresDisplay = book.genres?.length ? book.genres.join(' · ') : 'Chưa gắn thể loại';
+
+  return (
+    <div
+      className="modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-modal-title"
+    >
+      <div className="modal-panel modal-panel--wide">
+        <div className="modal-header">
+          <h2 id="detail-modal-title" className="modal-title">
+            Chi tiết sách
+          </h2>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="Đóng hộp thoại chi tiết"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="modal-body">
+          <div className="detail-layout">
+            <div className="detail-cover">
+              <BookCover coverUrl={book.coverUrl} title={book.title} author={book.author} />
+            </div>
+
+            <div>
+              <h3 className="detail-title">{book.title}</h3>
+              <p className="detail-author">Tác giả: {book.author}</p>
+
+              <div className="detail-meta-grid">
+                <div className="detail-meta-item">
+                  <span className="detail-meta-label">Trạng thái đọc</span>
+                  <span className={`detail-meta-value status-${book.status}`}>
+                    {STATUS_LABELS[book.status] || 'Chưa đọc'}
+                  </span>
+                </div>
+
+                <div className="detail-meta-item">
+                  <span className="detail-meta-label">Đánh giá</span>
+                  <div className="detail-meta-value">
+                    <StarRating rating={book.rating} size={16} />
+                  </div>
+                </div>
+
+                <div className="detail-meta-item">
+                  <span className="detail-meta-label">Giá theo bìa</span>
+                  <span className="detail-meta-value tabular-nums">{formatVND(book.price)}</span>
+                </div>
+
+                <div className="detail-meta-item">
+                  <span className="detail-meta-label">Ngày thêm vào tủ</span>
+                  <span className="detail-meta-value tabular-nums">
+                    {formatDateVN(book.createdAt) || '—'}
+                  </span>
+                </div>
+
+                <div className="detail-meta-item" style={{ gridColumn: '1 / -1' }}>
+                  <span className="detail-meta-label">Thể loại</span>
+                  <span className="detail-meta-value">{genresDisplay}</span>
+                </div>
+              </div>
+
+              <div>
+                <div className="detail-notes-label">Ghi chú cá nhân</div>
+                <p className="detail-notes-text">
+                  {book.notes ? book.notes : 'Chưa có ghi chú nào cho quyển sách này.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="modal-footer">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => onDelete(book)}
+          >
+            <Trash2 size={15} aria-hidden="true" />
+            <span>Xóa sách</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => onEdit(book)}
+          >
+            <Pencil size={15} aria-hidden="true" />
+            <span>Chỉnh sửa</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

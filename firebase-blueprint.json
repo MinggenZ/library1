@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Book",
+      "description": "Một quyển sách trong thư viện cá nhân của người dùng.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID của chủ sở hữu sách.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Tiêu đề sách (bắt buộc).",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "author": {
+          "type": "string",
+          "description": "Tên tác giả (bắt buộc).",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "genres": {
+          "type": "array",
+          "description": "Danh sách nhiều thể loại tự do của sách (tối đa 15)."
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Đường dẫn ảnh bìa (http/https hoặc ảnh nội bộ).",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "description": "Trạng thái đọc sách.",
+          "enum": ["chua_doc", "dang_doc", "da_doc"]
+        },
+        "rating": {
+          "type": "number",
+          "description": "Đánh giá từ 1 đến 5 sao hoặc null."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Ghi chú cá nhân về quyển sách.",
+          "maxLength": 2000
+        },
+        "price": {
+          "type": "number",
+          "description": "Giá tiền theo bìa tính theo VNĐ (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm thêm sách (Firestore serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm cập nhật sách gần nhất (Firestore serverTimestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "author",
+        "genres",
+        "coverUrl",
+        "status",
+        "rating",
+        "notes",
+        "price",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Bộ sưu tập sách cá nhân, mỗi quyển sách thuộc về đúng một người dùng qua ownerId."
+    }
+  }
+}

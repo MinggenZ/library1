@@ -1,0 +1,114 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Luôn chặn mặc định mọi đường dẫn không được khai báo tường minh
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Các hàm trợ giúp kiểm tra danh tính và định dạng dữ liệu
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidCoverUrl(url) {
+      return url is string &&
+        url.size() <= 1000 &&
+        (
+          url == '' ||
+          url.matches('^https?://.*') ||
+          url.matches('^/src/assets/.*') ||
+          url.matches('^/assets/.*')
+        );
+    }
+
+    // Kiểm tra toàn bộ cấu trúc và giới hạn độ dài của thực thể Book (đồng bộ với firebase-blueprint.json)
+    function isValidBook(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'author', 'genres', 'coverUrl',
+          'status', 'rating', 'notes', 'price', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'author', 'genres', 'coverUrl',
+          'status', 'rating', 'notes', 'price', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.author is string &&
+        data.author.size() >= 1 &&
+        data.author.size() <= 150 &&
+        data.genres is list &&
+        data.genres.size() <= 15 &&
+        (
+          data.genres.size() == 0 ||
+          (data.genres[0] is string && data.genres[0].size() >= 1 && data.genres[0].size() <= 50)
+        ) &&
+        isValidCoverUrl(data.coverUrl) &&
+        data.status in ['chua_doc', 'dang_doc', 'da_doc'] &&
+        (
+          data.rating == null ||
+          (data.rating is int && data.rating >= 1 && data.rating <= 5)
+        ) &&
+        data.notes is string &&
+        data.notes.size() <= 2000 &&
+        data.price is int &&
+        data.price >= 0 &&
+        data.price <= 100000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /books/{bookId} {
+      // Đọc từng tài liệu chỉ cho phép chính chủ sở hữu
+      allow get: if isSignedIn() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+
+      // Truy vấn danh sách bắt buộc phải lọc đúng ownerId của người đăng nhập
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      // Thêm sách mới: kiểm tra xác thực, ID hợp lệ, schema chuẩn và timestamp máy chủ
+      allow create: if isVerified() &&
+        isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      // Cập nhật sách: chỉ chủ sở hữu, giữ nguyên ownerId và createdAt, chỉ sửa các trường cho phép
+      allow update: if isVerified() &&
+        isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'author', 'genres', 'coverUrl', 'status',
+          'rating', 'notes', 'price', 'updatedAt'
+        ]);
+
+      // Xóa sách: chỉ chủ sở hữu mới được xóa
+      allow delete: if isVerified() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

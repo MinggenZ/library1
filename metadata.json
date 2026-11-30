@@ -1,0 +1,8 @@
+{
+  "name": "Thư viện sách cá nhân",
+  "description": "Ứng dụng web quản lý tủ sách cá nhân với tìm kiếm, lọc đa thể loại, theo dõi trạng thái đọc và lưu trữ SQLite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

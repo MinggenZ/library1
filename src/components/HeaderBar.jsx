@@ -1,0 +1,79 @@
+import { BookMarked, LogOut, Plus, Search, X } from 'lucide-react';
+import PWAInstallButton from './PWAInstallButton.jsx';
+
+/**
+ * Thanh đầu trang gồm 3 vùng gọn gàng: Logo thư viện, ô tìm kiếm nhanh và cụm hành động (PWA, Thêm sách, Đăng xuất).
+ */
+export default function HeaderBar({
+  searchQuery,
+  onSearchChange,
+  onAddClick,
+  userEmail,
+  onSignOut,
+}) {
+  return (
+    <header className="site-header">
+      <div className="container header-inner">
+        <a
+          href="/"
+          className="brand-link"
+          onClick={(e) => {
+            e.preventDefault();
+            onSearchChange('');
+          }}
+        >
+          <span className="brand-icon" aria-hidden="true">
+            <BookMarked size={19} strokeWidth={2} />
+          </span>
+          <h1 className="brand-title">Thư viện sách cá nhân</h1>
+        </a>
+
+        <div className="header-search" role="search">
+          <span className="search-icon" aria-hidden="true">
+            <Search size={17} />
+          </span>
+          <input
+            type="search"
+            className="search-input"
+            placeholder="Tìm theo tiêu đề hoặc tên tác giả..."
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            aria-label="Tìm kiếm sách theo tiêu đề hoặc tác giả"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="search-clear-btn"
+              onClick={() => onSearchChange('')}
+              aria-label="Xóa từ khóa tìm kiếm"
+              title="Xóa tìm kiếm"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+
+        <div className="header-actions">
+          <PWAInstallButton />
+
+          <button type="button" className="btn btn-primary" onClick={onAddClick}>
+            <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
+            <span>Thêm sách</span>
+          </button>
+
+          {onSignOut && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onSignOut}
+              title={userEmail ? `Đăng xuất (${userEmail})` : 'Đăng xuất'}
+              aria-label="Đăng xuất tài khoản"
+            >
+              <LogOut size={17} />
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
