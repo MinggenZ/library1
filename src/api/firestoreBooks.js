@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase.js';
 import { OperationType, handleFirestoreError } from '../lib/firestoreError.js';
-import { isSafeCoverUrl } from '../utils/bookHelpers.js';
+import { MAX_COVER_URL_LENGTH, isSafeCoverUrl } from '../utils/bookHelpers.js';
 
 const BOOKS_COLLECTION = 'books';
 
@@ -37,8 +37,9 @@ function sanitizeBookPayload(payload) {
     }
   }
 
-  const rawCover = String(payload.coverUrl || '').trim().slice(0, 1000);
-  const coverUrl = isSafeCoverUrl(rawCover) ? rawCover : '';
+  const rawCover = String(payload.coverUrl || '').trim();
+  const coverUrl =
+    rawCover.length <= MAX_COVER_URL_LENGTH && isSafeCoverUrl(rawCover) ? rawCover : '';
 
   const status = ['chua_doc', 'dang_doc', 'da_doc'].includes(payload.status)
     ? payload.status

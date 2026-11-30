@@ -1,7 +1,10 @@
 /**
- * Các hàm tiện ích dùng chung ở frontend: định dạng tiền VNĐ, định dạng ngày tháng
- * và kiểm tra (validate) dữ liệu form sách trước khi gửi lên server.
+ * Các hàm tiện ích dùng chung ở frontend: định dạng tiền VNĐ, định dạng ngày tháng,
+ * nén ảnh bìa tải lên và kiểm tra (validate) dữ liệu form sách trước khi gửi.
  */
+
+export const MAX_COVER_URL_LENGTH = 150000;
+const BASE64_RASTER_REGEX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export const STATUS_LABELS = {
   chua_doc: 'Chưa đọc',
@@ -51,14 +54,20 @@ export function formatDateVN(isoString) {
 }
 
 /**
- * Kiểm tra link ảnh bìa ở phía frontend (cho phép trống, URL http/https hoặc ảnh nội bộ /src/assets/).
+ * Kiểm tra link ảnh bìa an toàn: cho phép trống, đường dẫn nội bộ /src/assets/,
+ * URL http/https hoặc chuỗi ảnh raster JPEG/PNG/WebP base64 trong giới hạn dung lượng.
  */
 export function isSafeCoverUrl(url) {
   const trimmed = (url || '').trim();
   if (!trimmed) return true;
+  if (trimmed.length > MAX_COVER_URL_LENGTH) return false;
 
   if (trimmed.startsWith('/src/assets/') || trimmed.startsWith('/assets/')) {
     return !trimmed.includes('..');
+  }
+
+  if (BASE64_RASTER_REGEX.test(trimmed)) {
+    return true;
   }
 
   try {
@@ -70,7 +79,78 @@ export function isSafeCoverUrl(url) {
 }
 
 /**
- * Kiểm tra dữ liệu biểu mẫu thêm/sửa sách trước khi gửi API.
+ * Nén và thu gọn kích thước ảnh bìa người dùng chọn/kéo thả bằng Canvas
+ * để ảnh nhẹ (~25-50KB), tải nhanh trên điện thoại và lưu vừa vặn trong Firestore.
+ */
+export function compressCoverImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      reject(new Error('Vui lòng chọn đúng tệp hình ảnh (JPG, PNG, WebP).'));
+      return;
+    }
+
+    if (file.type === 'image/svg+xml') {
+      reject(new Error('Vui lòng chọn ảnh chụp hoặc ảnh JPG, PNG, WebP thay cho tệp SVG.'));
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      try {
+        const maxWidth = 380;
+        const maxHeight = 520;
+        const scale = Math.min(1, maxWidth / img.width, maxHeight / img.height);
+        const targetWidth = Math.max(1, Math.round(img.width * scale));
+        const targetHeight = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          throw new Error('Trình duyệt không hỗ trợ xử lý ảnh.');
+        }
+
+        // Phủ nền trắng trước khi vẽ để ảnh PNG nền trong suốt không bị nền đen khi xuất JPEG
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+        let quality = 0.8;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+        while (dataUrl.length > 130000 && quality > 0.45) {
+          quality -= 0.1;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        }
+
+        if (dataUrl.length > MAX_COVER_URL_LENGTH) {
+          reject(new Error('Ảnh sau khi nén vẫn quá lớn, vui lòng chọn ảnh khác nhỏ hơn.'));
+          return;
+        }
+
+        resolve(dataUrl);
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error('Không thể xử lý tệp ảnh này.'));
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Không thể đọc tệp ảnh này. Vui lòng thử ảnh khác.'));
+    };
+
+    img.src = objectUrl;
+  });
+}
+
+/**
+ * Kiểm tra dữ liệu biểu mẫu thêm/sửa sách trước khi gửi lên Firestore.
  */
 export function validateBookForm(form) {
   const errors = {};
@@ -110,8 +190,10 @@ export function validateBookForm(form) {
   }
 
   const coverUrl = (form.coverUrl || '').trim();
-  if (!isSafeCoverUrl(coverUrl)) {
-    errors.coverUrl = 'Link ảnh bìa phải bắt đầu bằng http:// hoặc https://.';
+  if (coverUrl.length > MAX_COVER_URL_LENGTH) {
+    errors.coverUrl = 'Ảnh bìa vượt quá dung lượng cho phép.';
+  } else if (!isSafeCoverUrl(coverUrl)) {
+    errors.coverUrl = 'Ảnh bìa không hợp lệ. Hãy chọn ảnh hoặc dán link http(s).';
   }
 
   if (Array.isArray(form.genres) && form.genres.length > 15) {

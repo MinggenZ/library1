@@ -29,8 +29,8 @@
         },
         "coverUrl": {
           "type": "string",
-          "description": "Đường dẫn ảnh bìa (http/https hoặc ảnh nội bộ).",
-          "maxLength": 1000
+          "description": "Đường dẫn ảnh bìa (http/https, ảnh nội bộ hoặc ảnh nén JPEG/PNG/WebP base64).",
+          "maxLength": 150000
         },
         "status": {
           "type": "string",

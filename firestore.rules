@@ -30,12 +30,13 @@ service cloud.firestore {
 
     function isValidCoverUrl(url) {
       return url is string &&
-        url.size() <= 1000 &&
+        url.size() <= 150000 &&
         (
           url == '' ||
           url.matches('^https?://.*') ||
           url.matches('^/src/assets/.*') ||
-          url.matches('^/assets/.*')
+          url.matches('^/assets/.*') ||
+          url.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
         );
     }
 

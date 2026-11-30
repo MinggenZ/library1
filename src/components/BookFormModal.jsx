@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Star, X } from 'lucide-react';
-import { validateBookForm } from '../utils/bookHelpers.js';
+import { useEffect, useRef, useState } from 'react';
+import { ImagePlus, Link2, Star, Trash2, Upload, X } from 'lucide-react';
+import { compressCoverImageFile, validateBookForm } from '../utils/bookHelpers.js';
+import BookCover from './BookCover.jsx';
 
 const EMPTY_FORM = {
   title: '',
@@ -15,13 +16,18 @@ const EMPTY_FORM = {
 
 /**
  * Hộp thoại biểu mẫu Thêm sách mới hoặc Chỉnh sửa thông tin sách.
- * Hỗ trợ nhập nhiều thể loại tự do và kiểm tra dữ liệu đầu vào trước khi gửi.
+ * Hỗ trợ kéo thả / chọn ảnh bìa trực tiếp từ thiết bị (hoặc dán link ảnh),
+ * nhập nhiều thể loại tự do và kiểm tra dữ liệu đầu vào trước khi lưu.
  */
 export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, onSubmit }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [genreInput, setGenreInput] = useState('');
   const [errors, setErrors] = useState({});
+  const [isDragging, setIsDragging] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [showUrlInput, setShowUrlInput] = useState(false);
 
+  const fileInputRef = useRef(null);
   const isEditing = Boolean(initialBook);
 
   // Nạp dữ liệu sách khi mở modal ở chế độ sửa, hoặc làm mới khi thêm mới
@@ -43,6 +49,9 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
     }
     setGenreInput('');
     setErrors({});
+    setIsDragging(false);
+    setIsProcessingImage(false);
+    setShowUrlInput(false);
   }, [isOpen, initialBook]);
 
   // Đóng modal khi nhấn phím Escape
@@ -65,6 +74,50 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
         delete next[field];
         return next;
       });
+    }
+  };
+
+  // Xử lý nén ảnh người dùng chọn hoặc kéo thả vào
+  const handleImageFile = async (file) => {
+    if (!file) return;
+    setIsProcessingImage(true);
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.coverUrl;
+      return next;
+    });
+
+    try {
+      const compressedDataUrl = await compressCoverImageFile(file);
+      updateField('coverUrl', compressedDataUrl);
+      setShowUrlInput(false);
+    } catch (err) {
+      setErrors((prev) => ({
+        ...prev,
+        coverUrl: err instanceof Error ? err.message : 'Không thể xử lý tệp ảnh này.',
+      }));
+    } finally {
+      setIsProcessingImage(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleFileInputChange = (event) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      handleImageFile(file);
+    }
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      handleImageFile(file);
     }
   };
 
@@ -115,7 +168,6 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    // Nếu người dùng đang gõ dở thể loại trong ô nhập mà bấm Lưu ngay thì tự động thêm vào
     let finalGenres = form.genres;
     if (genreInput.trim()) {
       finalGenres = addGenreFromText(genreInput);
@@ -305,7 +357,7 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
                 {errors.rating && <span className="form-error">{errors.rating}</span>}
               </div>
 
-              <div className="form-field">
+              <div className="form-field form-field--full">
                 <label htmlFor="book-price" className="form-label">
                   Giá tiền theo bìa (VNĐ)
                 </label>
@@ -322,18 +374,116 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
                 {errors.price && <span className="form-error">{errors.price}</span>}
               </div>
 
-              <div className="form-field">
-                <label htmlFor="book-cover" className="form-label">
-                  Link ảnh bìa
-                </label>
+              {/* Vùng kéo thả hoặc chọn ảnh bìa từ máy/điện thoại */}
+              <div className="form-field form-field--full">
+                <div className="cover-field-header">
+                  <span className="form-label">Ảnh bìa sách</span>
+                  <button
+                    type="button"
+                    className="cover-mode-link"
+                    onClick={() => setShowUrlInput((prev) => !prev)}
+                  >
+                    <Link2 size={14} aria-hidden="true" />
+                    <span>{showUrlInput ? 'Ẩn ô nhập link' : 'Hoặc dán link ảnh'}</span>
+                  </button>
+                </div>
+
                 <input
-                  id="book-cover"
-                  type="url"
-                  className={`form-input ${errors.coverUrl ? 'form-input--error' : ''}`}
-                  placeholder="https://example.com/bia-sach.jpg"
-                  value={form.coverUrl}
-                  onChange={(e) => updateField('coverUrl', e.target.value)}
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/*"
+                  onChange={handleFileInputChange}
+                  className="sr-only-input"
+                  aria-label="Chọn tệp ảnh bìa sách"
                 />
+
+                {form.coverUrl ? (
+                  <div
+                    className={`cover-preview-card ${isDragging ? 'cover-dropzone--active' : ''}`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDrop}
+                  >
+                    <div className="cover-preview-thumb">
+                      <BookCover
+                        coverUrl={form.coverUrl}
+                        title={form.title || 'Bìa sách'}
+                        author={form.author || ''}
+                      />
+                    </div>
+                    <div className="cover-preview-info">
+                      <div className="cover-preview-title">
+                        {isProcessingImage ? 'Đang xử lý ảnh...' : 'Đã chọn ảnh bìa'}
+                      </div>
+                      <p className="cover-preview-hint">
+                        Bạn có thể kéo thả ảnh mới vào khung này hoặc chọn ảnh khác từ thiết bị.
+                      </p>
+                      <div className="cover-preview-actions">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isProcessingImage}
+                        >
+                          <Upload size={14} aria-hidden="true" />
+                          <span>Đổi ảnh</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => updateField('coverUrl', '')}
+                          disabled={isProcessingImage}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                          <span>Xóa ảnh</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className={`cover-dropzone ${isDragging ? 'cover-dropzone--active' : ''} ${
+                      errors.coverUrl ? 'form-input--error' : ''
+                    }`}
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDrop}
+                    disabled={isProcessingImage}
+                  >
+                    <span className="cover-dropzone-icon" aria-hidden="true">
+                      <ImagePlus size={22} />
+                    </span>
+                    <span className="cover-dropzone-text">
+                      {isProcessingImage
+                        ? 'Đang tối ưu kích thước ảnh...'
+                        : 'Kéo thả ảnh bìa vào đây hoặc bấm để chọn ảnh'}
+                    </span>
+                    <span className="cover-dropzone-sub">
+                      Hỗ trợ JPG, PNG, WebP (tự động thu gọn nhẹ để đồng bộ nhanh)
+                    </span>
+                  </button>
+                )}
+
+                {showUrlInput && (
+                  <input
+                    id="book-cover"
+                    type="url"
+                    className={`form-input ${errors.coverUrl ? 'form-input--error' : ''}`}
+                    placeholder="https://example.com/bia-sach.jpg"
+                    value={form.coverUrl.startsWith('data:') ? '' : form.coverUrl}
+                    onChange={(e) => updateField('coverUrl', e.target.value)}
+                    style={{ marginTop: '8px' }}
+                  />
+                )}
+
                 {errors.coverUrl && <span className="form-error">{errors.coverUrl}</span>}
               </div>
 
@@ -359,11 +509,15 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
               type="button"
               className="btn btn-secondary"
               onClick={onClose}
-              disabled={isSaving}
+              disabled={isSaving || isProcessingImage}
             >
               Hủy bỏ
             </button>
-            <button type="submit" className="btn btn-primary" disabled={isSaving}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={isSaving || isProcessingImage}
+            >
               {isSaving
                 ? 'Đang lưu...'
                 : isEditing
