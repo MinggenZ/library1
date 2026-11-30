@@ -864,12 +864,21 @@ button {
   width: 100%;
   max-width: 640px;
   max-height: 90vh;
+  max-height: 90dvh;
   background-color: var(--bg-canvas);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-modal);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-panel > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -888,6 +897,7 @@ button {
   gap: var(--space-4);
   padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .modal-title {
@@ -900,7 +910,11 @@ button {
 
 .modal-body {
   padding: var(--space-6);
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-footer {
@@ -911,6 +925,7 @@ button {
   padding: var(--space-4) var(--space-6);
   border-top: 1px solid var(--border-subtle);
   background-color: var(--bg-subtle);
+  flex-shrink: 0;
 }
 
 /* Chi tiết sách trong modal */
