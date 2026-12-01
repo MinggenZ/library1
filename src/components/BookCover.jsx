@@ -6,7 +6,13 @@ import { isSafeCoverUrl } from '../utils/bookHelpers.js';
  * Hiển thị ảnh bìa sách.
  * Nếu link ảnh trống, không hợp lệ hoặc tải bị lỗi sẽ tự động chuyển sang bìa thay thế tối giản.
  */
-export default function BookCover({ coverUrl, title, author, className = '' }) {
+export default function BookCover({
+  coverUrl,
+  title,
+  author,
+  className = '',
+  loading = 'lazy',
+}) {
   const [hasError, setHasError] = useState(false);
 
   // Đặt lại trạng thái lỗi khi link ảnh bìa thay đổi
@@ -24,7 +30,7 @@ export default function BookCover({ coverUrl, title, author, className = '' }) {
         alt={`Bìa sách ${title}`}
         className={`book-cover-img ${className}`.trim()}
         referrerPolicy="no-referrer"
-        loading="lazy"
+        loading={loading}
         onError={() => setHasError(true)}
       />
     );

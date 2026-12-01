@@ -19,6 +19,7 @@ import FilterToolbar from './components/FilterToolbar.jsx';
 import HeaderBar from './components/HeaderBar.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import PublisherChart from './components/PublisherChart.jsx';
+import RandomBookModal from './components/RandomBookModal.jsx';
 import StatsBar from './components/StatsBar.jsx';
 import ToastContainer from './components/ToastContainer.jsx';
 import { auth, googleProvider } from './lib/firebase.js';
@@ -52,6 +53,38 @@ function LibraryApp() {
   const [isSaving, setIsSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isRandomOpen, setIsRandomOpen] = useState(false);
+
+  // Giao diện Sáng / Tối
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('library_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+    } catch {
+      // Bỏ qua lỗi đọc localStorage nếu trình duyệt chặn
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('library_theme', theme);
+    } catch {
+      // Bỏ qua lỗi ghi localStorage
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0b1116' : '#1e4d3b');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   // Thông báo Toast
   const [toasts, setToasts] = useState([]);
@@ -358,7 +391,13 @@ function LibraryApp() {
   if (!user) {
     return (
       <>
-        <AuthGate onSignIn={handleSignIn} isSigningIn={isSigningIn} authError={authError} />
+        <AuthGate
+          onSignIn={handleSignIn}
+          isSigningIn={isSigningIn}
+          authError={authError}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
         <OfflineBanner />
       </>
     );
@@ -370,6 +409,10 @@ function LibraryApp() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onAddClick={handleOpenAddModal}
+        onRandomClick={() => setIsRandomOpen(true)}
+        canPickRandom={!isLoading && !loadError && allBooks.length > 0}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         userEmail={user.email}
         onSignOut={handleSignOut}
       />
@@ -544,6 +587,13 @@ function LibraryApp() {
         isDeleting={isDeleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <RandomBookModal
+        isOpen={isRandomOpen}
+        allBooks={allBooks}
+        onClose={() => setIsRandomOpen(false)}
+        onEdit={handleOpenEditModal}
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

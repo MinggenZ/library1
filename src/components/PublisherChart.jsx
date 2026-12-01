@@ -175,7 +175,7 @@ export default function PublisherChart({ books, activePublisher, onSelectPublish
                 cy={center}
                 r={radius}
                 fill="none"
-                stroke="#f1f5f9"
+                stroke="var(--bg-muted)"
                 strokeWidth="44"
               />
               <g transform={`rotate(-90 ${center} ${center})`}>

@@ -1,14 +1,24 @@
 /*
  * Bảng biến CSS tập trung cho toàn bộ ứng dụng Thư viện sách cá nhân.
- * Mọi màu sắc, phông chữ, khoảng cách, bo góc và đổ bóng đều được quản lý tại đây.
+ * Hỗ trợ đầy đủ cả giao diện Sáng (mặc định) và giao diện Tối ([data-theme="dark"]).
  */
 :root {
-  /* Bảng màu (60% trắng chủ đạo - 30% bề mặt & chữ - 10% màu nhấn hiện đại) */
+  color-scheme: light;
+
+  /* Bảng màu giao diện Sáng (60% trắng chủ đạo - 30% bề mặt & chữ - 10% màu nhấn hiện đại) */
   --bg-canvas: #ffffff;
+  --bg-canvas-transparent: rgba(255, 255, 255, 0);
   --bg-subtle: #f8fafc;
   --bg-surface: #ffffff;
   --bg-muted: #f1f5f9;
   --bg-accent-soft: #eef5f1;
+  --bg-header: rgba(255, 255, 255, 0.94);
+  --bg-backdrop: rgba(15, 23, 42, 0.45);
+  --bg-cover-fallback: linear-gradient(155deg, #f8fafc 0%, #eef5f1 100%);
+  --bg-skeleton: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  --bg-reel-highlight: rgba(238, 245, 241, 0.35);
+  --bg-reel-ring: rgba(30, 77, 59, 0.08);
+  --bg-chip-remove-hover: rgba(30, 77, 59, 0.14);
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -18,6 +28,7 @@
   /* Màu nhấn xanh rêu hiện đại & màu trạng thái */
   --accent-primary: #1e4d3b;
   --accent-primary-hover: #163a2c;
+  --accent-text: #1e4d3b;
   --accent-star: #d97706;
   --accent-star-muted: #cbd5e1;
 
@@ -27,9 +38,18 @@
 
   --color-success: #16a34a;
   --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-success-text: #166534;
+
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
   --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-danger-text: #991b1b;
+
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-warning-text: #92400e;
 
   /* Đường viền mảnh */
   --border-subtle: #e2e8f0;
@@ -67,4 +87,62 @@
 
   /* Chiều rộng tối đa khung nội dung */
   --container-max: 1280px;
+}
+
+/* Giao diện Tối (Dark Mode) */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #0b1116;
+  --bg-canvas-transparent: rgba(11, 17, 22, 0);
+  --bg-subtle: #111921;
+  --bg-surface: #15202b;
+  --bg-muted: #1e293b;
+  --bg-accent-soft: rgba(52, 211, 153, 0.14);
+  --bg-header: rgba(11, 17, 22, 0.9);
+  --bg-backdrop: rgba(2, 6, 12, 0.72);
+  --bg-cover-fallback: linear-gradient(155deg, #17232d 0%, #132c24 100%);
+  --bg-skeleton: linear-gradient(90deg, #16212b 25%, #22303e 50%, #16212b 75%);
+  --bg-reel-highlight: rgba(52, 211, 153, 0.12);
+  --bg-reel-ring: rgba(52, 211, 153, 0.14);
+  --bg-chip-remove-hover: rgba(74, 222, 154, 0.22);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-inverse: #ffffff;
+
+  --accent-primary: #257a5a;
+  --accent-primary-hover: #1f664b;
+  --accent-text: #4ade9a;
+  --accent-star: #fbbf24;
+  --accent-star-muted: #334155;
+
+  --status-read-text: #4ade80;
+  --status-reading-text: #60a5fa;
+  --status-unread-text: #94a3b8;
+
+  --color-success: #4ade80;
+  --color-success-bg: #052e16;
+  --color-success-border: #166534;
+  --color-success-text: #bbf7d0;
+
+  --color-danger: #ef4444;
+  --color-danger-hover: #dc2626;
+  --color-danger-bg: #450a0a;
+  --color-danger-border: #991b1b;
+  --color-danger-text: #fecaca;
+
+  --color-warning-bg: #422006;
+  --color-warning-border: #854d0e;
+  --color-warning-text: #fde68a;
+
+  --border-subtle: #243240;
+  --border-strong: #374a5e;
+  --border-focus: #34d399;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-hover: 0 12px 26px -6px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+  --shadow-toast: 0 12px 28px -6px rgba(0, 0, 0, 0.5);
 }

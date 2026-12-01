@@ -1,16 +1,23 @@
-import { BookMarked, LogOut, Plus, Search, X } from 'lucide-react';
+import { BookMarked, Dices, LogOut, Moon, Plus, Search, Sun, X } from 'lucide-react';
 import PWAInstallButton from './PWAInstallButton.jsx';
 
 /**
- * Thanh đầu trang gồm 3 vùng gọn gàng: Logo thư viện, ô tìm kiếm nhanh và cụm hành động (PWA, Thêm sách, Đăng xuất).
+ * Thanh đầu trang gồm: Logo thư viện, ô tìm kiếm nhanh và cụm hành động
+ * (PWA, Ngẫu nhiên, Chuyển giao diện Sáng/Tối, Thêm sách, Đăng xuất).
  */
 export default function HeaderBar({
   searchQuery,
   onSearchChange,
   onAddClick,
+  onRandomClick,
+  canPickRandom,
+  theme,
+  onToggleTheme,
   userEmail,
   onSignOut,
 }) {
+  const isDark = theme === 'dark';
+
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -55,6 +62,29 @@ export default function HeaderBar({
 
         <div className="header-actions">
           <PWAInstallButton />
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onRandomClick}
+            disabled={!canPickRandom}
+            title="Chọn ngẫu nhiên 1 quyển sách"
+            aria-label="Chọn ngẫu nhiên 1 quyển sách"
+          >
+            <Dices size={17} strokeWidth={2} aria-hidden="true" />
+            <span className="random-btn-label">Ngẫu nhiên</span>
+          </button>
+
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={onToggleTheme}
+            title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+            aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+            aria-pressed={isDark}
+          >
+            {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+          </button>
 
           <button type="button" className="btn btn-primary" onClick={onAddClick}>
             <Plus size={18} strokeWidth={2.2} aria-hidden="true" />

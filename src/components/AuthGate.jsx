@@ -1,12 +1,27 @@
-import { BookMarked, LogIn } from 'lucide-react';
+import { BookMarked, LogIn, Moon, Sun } from 'lucide-react';
 
 /**
  * Màn hình đăng nhập Google khi người dùng chưa xác thực.
  * Giúp đồng bộ và bảo vệ tủ sách riêng tư trên cả máy tính lẫn điện thoại.
  */
-export default function AuthGate({ onSignIn, isSigningIn, authError }) {
+export default function AuthGate({ onSignIn, isSigningIn, authError, theme, onToggleTheme }) {
+  const isDark = theme === 'dark';
+
   return (
     <div className="auth-screen">
+      {onToggleTheme && (
+        <button
+          type="button"
+          className="theme-toggle-btn auth-theme-toggle"
+          onClick={onToggleTheme}
+          title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+          aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+          aria-pressed={isDark}
+        >
+          {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+        </button>
+      )}
+
       <div className="auth-card">
         <div className="auth-logo" aria-hidden="true">
           <BookMarked size={26} strokeWidth={2} />
