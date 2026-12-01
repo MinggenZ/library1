@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Pencil, Trash2, X } from 'lucide-react';
-import { STATUS_LABELS, formatDateVN, formatVND } from '../utils/bookHelpers.js';
+import { Award, Pencil, Trash2, X } from 'lucide-react';
+import { STATUS_LABELS, formatDateVN, formatVND, isLimitedBook } from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
@@ -19,6 +19,7 @@ export default function BookDetailModal({ book, canEdit = true, onClose, onEdit,
 
   if (!book) return null;
 
+  const isLimited = isLimitedBook(book);
   const genresDisplay = book.genres?.length ? book.genres.join(' · ') : 'Chưa gắn thể loại';
 
   return (
@@ -48,11 +49,23 @@ export default function BookDetailModal({ book, canEdit = true, onClose, onEdit,
 
         <div className="modal-body">
           <div className="detail-layout">
-            <div className="detail-cover">
+            <div className={`detail-cover ${isLimited ? 'detail-cover--limited' : ''}`}>
               <BookCover coverUrl={book.coverUrl} title={book.title} author={book.author} />
+              {isLimited && (
+                <span className="limited-ribbon" aria-label="Phiên bản Limited">
+                  <Award size={12} aria-hidden="true" />
+                  <span>Limited</span>
+                </span>
+              )}
             </div>
 
             <div>
+              {isLimited && (
+                <div className="detail-limited-kicker">
+                  <Award size={14} aria-hidden="true" />
+                  <span>Phiên bản Limited</span>
+                </div>
+              )}
               <h3 className="detail-title">{book.title}</h3>
               <p className="detail-author">Tác giả: {book.author}</p>
 

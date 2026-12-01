@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crop, ImagePlus, Link2, Star, Trash2, Upload, X } from 'lucide-react';
-import { validateBookForm } from '../utils/bookHelpers.js';
+import { Award, Crop, ImagePlus, Link2, Star, Trash2, Upload, X } from 'lucide-react';
+import { LIMITED_TAG, hasLimitedGenre, validateBookForm } from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import CoverCropModal from './CoverCropModal.jsx';
 
@@ -194,6 +194,31 @@ export default function BookFormModal({
     }
   };
 
+  const hasLimited = hasLimitedGenre(form.genres);
+
+  const toggleLimitedTag = () => {
+    if (hasLimited) {
+      updateField(
+        'genres',
+        form.genres.filter((item) => {
+          const normalized = item.trim().toLowerCase();
+          return normalized !== 'limited' && normalized !== 'limited edition';
+        })
+      );
+      return;
+    }
+
+    if (form.genres.length >= 15) {
+      setErrors((prev) => ({
+        ...prev,
+        genres: 'Mỗi quyển sách chỉ nên có tối đa 15 thẻ/thể loại.',
+      }));
+      return;
+    }
+
+    updateField('genres', [...form.genres, LIMITED_TAG]);
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -312,29 +337,49 @@ export default function BookFormModal({
               </div>
 
               <div className="form-field form-field--full">
-                <label htmlFor="book-genres" className="form-label">
-                  Thể loại (nhập tự do nhiều thể loại)
-                </label>
+                <div className="cover-field-header">
+                  <label htmlFor="book-genres" className="form-label">
+                    Thể loại &amp; Tag (nhập tự do nhiều thẻ)
+                  </label>
+                  <button
+                    type="button"
+                    className={`limited-toggle-btn ${hasLimited ? 'limited-toggle-btn--active' : ''}`}
+                    onClick={toggleLimitedTag}
+                    aria-pressed={hasLimited}
+                  >
+                    <Award size={14} aria-hidden="true" />
+                    <span>{hasLimited ? 'Đã gắn tag Limited' : 'Gắn tag Limited'}</span>
+                  </button>
+                </div>
                 <div className="genre-input-box">
-                  {form.genres.map((genre) => (
-                    <span key={genre} className="genre-chip">
-                      <span>{genre}</span>
-                      <button
-                        type="button"
-                        className="genre-chip-remove"
-                        onClick={() => removeGenre(genre)}
-                        aria-label={`Bỏ thể loại ${genre}`}
+                  {form.genres.map((genre) => {
+                    const normalized = genre.trim().toLowerCase();
+                    const isLimitedTag =
+                      normalized === 'limited' || normalized === 'limited edition';
+                    return (
+                      <span
+                        key={genre}
+                        className={`genre-chip ${isLimitedTag ? 'genre-chip--limited' : ''}`}
                       >
-                        <X size={13} />
-                      </button>
-                    </span>
-                  ))}
+                        {isLimitedTag && <Award size={12} aria-hidden="true" />}
+                        <span>{genre}</span>
+                        <button
+                          type="button"
+                          className="genre-chip-remove"
+                          onClick={() => removeGenre(genre)}
+                          aria-label={`Bỏ thẻ ${genre}`}
+                        >
+                          <X size={13} />
+                        </button>
+                      </span>
+                    );
+                  })}
 
                   <input
                     id="book-genres"
                     type="text"
                     className="genre-inline-input"
-                    placeholder="Gõ thể loại rồi nhấn Enter hoặc dấu phẩy..."
+                    placeholder="Gõ thể loại hoặc tag (ví dụ: limited) rồi nhấn Enter..."
                     value={genreInput}
                     onChange={(e) => setGenreInput(e.target.value)}
                     onKeyDown={handleGenreKeyDown}
@@ -351,7 +396,8 @@ export default function BookFormModal({
                   )}
                 </div>
                 <span className="form-hint">
-                  Có thể thêm nhiều thể loại (ví dụ: Tiểu thuyết, Trinh thám, Tâm lý).
+                  Có thể thêm nhiều thể loại hoặc tag (ví dụ: Tiểu thuyết, Limited) để làm nổi bật
+                  sách phiên bản giới hạn.
                 </span>
                 {errors.genres && <span className="form-error">{errors.genres}</span>}
               </div>

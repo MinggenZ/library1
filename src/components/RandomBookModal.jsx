@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dices, Pencil, RotateCw, Sparkles, X } from 'lucide-react';
-import { formatDateVN, formatVND, STATUS_LABELS } from '../utils/bookHelpers.js';
+import { Award, Dices, Pencil, RotateCw, Sparkles, X } from 'lucide-react';
+import { formatDateVN, formatVND, isLimitedBook, STATUS_LABELS } from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
@@ -210,12 +210,13 @@ export default function RandomBookModal({
                     >
                       {reelItems.map((item) => {
                         const isHighlighted = isLanded && item.isWinner;
+                        const itemIsLimited = isLimitedBook(item.book);
                         return (
                           <div
                             key={item.key}
                             className={`random-reel-card ${
-                              isHighlighted ? 'random-reel-card--winner' : ''
-                            }`}
+                              itemIsLimited ? 'random-reel-card--limited' : ''
+                            } ${isHighlighted ? 'random-reel-card--winner' : ''}`}
                           >
                             <div className="random-reel-cover">
                               <BookCover
@@ -224,6 +225,12 @@ export default function RandomBookModal({
                                 author={item.book.author}
                                 loading="eager"
                               />
+                              {itemIsLimited && (
+                                <span className="limited-ribbon limited-ribbon--sm" aria-hidden="true">
+                                  <Award size={10} />
+                                  <span>Limited</span>
+                                </span>
+                              )}
                             </div>
                             <div className="random-reel-title" title={item.book.title}>
                               {item.book.title}
@@ -237,26 +244,49 @@ export default function RandomBookModal({
               </div>
 
               {/* Hiển thị đầy đủ thông tin chi tiết ngay khi dừng */}
-              {isLanded && winnerBook && (
-                <div ref={detailCardRef} className="random-detail-card">
-                  <div className="random-result-badge">
-                    <Sparkles size={14} aria-hidden="true" />
-                    <span>Thông tin chi tiết quyển sách được chọn</span>
-                  </div>
-
-                  <div className="detail-layout random-detail-layout">
-                    <div className="detail-cover">
-                      <BookCover
-                        coverUrl={winnerBook.coverUrl}
-                        title={winnerBook.title}
-                        author={winnerBook.author}
-                        loading="eager"
-                      />
+              {isLanded && winnerBook && (() => {
+                const winnerIsLimited = isLimitedBook(winnerBook);
+                return (
+                  <div
+                    ref={detailCardRef}
+                    className={`random-detail-card ${
+                      winnerIsLimited ? 'random-detail-card--limited' : ''
+                    }`}
+                  >
+                    <div className="random-result-badge">
+                      <Sparkles size={14} aria-hidden="true" />
+                      <span>Thông tin chi tiết quyển sách được chọn</span>
                     </div>
 
-                    <div>
-                      <h3 className="detail-title">{winnerBook.title}</h3>
-                      <p className="detail-author">Tác giả: {winnerBook.author}</p>
+                    <div className="detail-layout random-detail-layout">
+                      <div
+                        className={`detail-cover ${
+                          winnerIsLimited ? 'detail-cover--limited' : ''
+                        }`}
+                      >
+                        <BookCover
+                          coverUrl={winnerBook.coverUrl}
+                          title={winnerBook.title}
+                          author={winnerBook.author}
+                          loading="eager"
+                        />
+                        {winnerIsLimited && (
+                          <span className="limited-ribbon" aria-label="Phiên bản Limited">
+                            <Award size={12} aria-hidden="true" />
+                            <span>Limited</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        {winnerIsLimited && (
+                          <div className="detail-limited-kicker">
+                            <Award size={14} aria-hidden="true" />
+                            <span>Phiên bản Limited</span>
+                          </div>
+                        )}
+                        <h3 className="detail-title">{winnerBook.title}</h3>
+                        <p className="detail-author">Tác giả: {winnerBook.author}</p>
 
                       <div className="detail-meta-grid">
                         <div className="detail-meta-item">
@@ -310,8 +340,9 @@ export default function RandomBookModal({
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>

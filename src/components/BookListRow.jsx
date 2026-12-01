@@ -1,5 +1,5 @@
-import { Pencil, Trash2 } from 'lucide-react';
-import { STATUS_LABELS, formatVND } from '../utils/bookHelpers.js';
+import { Award, Pencil, Trash2 } from 'lucide-react';
+import { STATUS_LABELS, formatVND, isLimitedBook } from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
@@ -7,10 +7,11 @@ import StarRating from './StarRating.jsx';
  * Dòng hiển thị một quyển sách trong chế độ xem danh sách.
  */
 export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
+  const isLimited = isLimitedBook(book);
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
 
   return (
-    <article className="book-list-row">
+    <article className={`book-list-row ${isLimited ? 'book-list-row--limited' : ''}`}>
       <div
         className="list-thumb"
         onClick={() => onViewDetail(book)}
@@ -28,7 +29,15 @@ export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit
       </div>
 
       <button type="button" className="list-info-btn" onClick={() => onViewDetail(book)}>
-        <h2 className="list-title">{book.title}</h2>
+        <div className="list-title-row">
+          <h2 className="list-title">{book.title}</h2>
+          {isLimited && (
+            <span className="limited-inline-tag">
+              <Award size={12} aria-hidden="true" />
+              <span>Limited</span>
+            </span>
+          )}
+        </div>
         <div className="list-author">
           {book.author}
           {book.publisher ? ` · ${book.publisher}` : ''} ·{' '}

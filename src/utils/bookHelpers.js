@@ -4,7 +4,27 @@
  */
 
 export const MAX_COVER_URL_LENGTH = 150000;
+export const LIMITED_TAG = 'Limited';
 const BASE64_RASTER_REGEX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+/**
+ * Kiểm tra xem danh sách thể loại/tag có chứa nhãn "Limited" hay không (không phân biệt hoa thường).
+ */
+export function hasLimitedGenre(genres) {
+  if (!Array.isArray(genres)) return false;
+  return genres.some((item) => {
+    if (typeof item !== 'string') return false;
+    const normalized = item.trim().toLowerCase();
+    return normalized === 'limited' || normalized === 'limited edition';
+  });
+}
+
+/**
+ * Kiểm tra một quyển sách có gắn tag Limited hay không để áp dụng giao diện thẻ đặc biệt.
+ */
+export function isLimitedBook(book) {
+  return hasLimitedGenre(book?.genres);
+}
 
 export const STATUS_LABELS = {
   chua_doc: 'Chưa đọc',

@@ -2415,6 +2415,206 @@ button {
   }
 }
 
+/* ================= LIMITED EDITION COLLECTOR STYLING ================= */
+.book-card--limited {
+  position: relative;
+  background: var(--limited-bg);
+  border-color: var(--limited-border);
+  box-shadow: var(--limited-shadow);
+}
+
+.book-card--limited:hover {
+  border-color: var(--limited-border-hover);
+  box-shadow: var(--limited-shadow-hover);
+}
+
+/* Viền chỉ mảnh ánh kim phía trong làm nổi bật phiên bản giới hạn */
+.book-card--limited::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--limited-border-subtle);
+  border-radius: calc(var(--radius-lg) - 4px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.book-card--limited .book-cover-frame {
+  border-bottom-color: var(--limited-border-subtle);
+}
+
+/* Hiệu ứng ánh kim lướt nhẹ trên bìa khi di chuột */
+.book-card--limited .book-cover-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 240, 195, 0.32) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.book-card--limited:hover .book-cover-frame::after {
+  transform: translateX(120%);
+}
+
+.book-card--limited .book-card-footer {
+  background-color: var(--limited-footer-bg);
+  border-top-color: var(--limited-border-subtle);
+}
+
+.book-card--limited .book-price {
+  color: var(--limited-accent);
+  font-weight: 700;
+}
+
+/* Dải bookmark chữ ký phiên bản Limited ở góc trên bìa sách */
+.limited-ribbon {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px 10px;
+  background: var(--limited-ribbon-bg);
+  color: var(--limited-ribbon-text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.limited-ribbon--sm {
+  right: 6px;
+  padding: 3px 6px 7px;
+  font-size: 0.6rem;
+  gap: 3px;
+}
+
+/* Dạng danh sách cho sách Limited */
+.book-list-row--limited {
+  background: var(--limited-bg);
+  box-shadow: inset 0 0 0 1px var(--limited-border-subtle);
+}
+
+.book-list-row--limited:hover {
+  background: var(--limited-footer-bg);
+}
+
+.book-list-row--limited .list-thumb {
+  border-color: var(--limited-border);
+}
+
+.book-list-row--limited .list-price {
+  color: var(--limited-accent);
+  font-weight: 700;
+}
+
+.list-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.limited-inline-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--limited-accent);
+}
+
+/* Chi tiết sách & Random Modal cho bản Limited */
+.detail-cover {
+  position: relative;
+}
+
+.detail-cover--limited {
+  border-color: var(--limited-border);
+  box-shadow: var(--limited-shadow);
+}
+
+.detail-limited-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--limited-accent);
+  margin-bottom: 4px;
+}
+
+.random-reel-cover {
+  position: relative;
+}
+
+.random-reel-card--limited {
+  background: var(--limited-bg);
+  border-color: var(--limited-border);
+}
+
+.random-detail-card--limited {
+  border-color: var(--limited-border);
+  background: var(--limited-bg);
+}
+
+/* Nút gắn nhanh tag Limited & chip vàng trong Form */
+.limited-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.limited-toggle-btn:hover {
+  border-color: var(--limited-border);
+  color: var(--limited-accent);
+}
+
+.limited-toggle-btn--active {
+  background: var(--limited-accent-soft);
+  border-color: var(--limited-border);
+  color: var(--limited-accent);
+}
+
+.genre-chip--limited {
+  background-color: var(--limited-accent-soft);
+  color: var(--limited-accent);
+  box-shadow: inset 0 0 0 1px var(--limited-border-subtle);
+}
+
+.genre-chip--limited .genre-chip-remove {
+  color: var(--limited-accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

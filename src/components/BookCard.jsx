@@ -1,5 +1,5 @@
-import { Bookmark, BookOpenCheck, Clock, Pencil, Trash2 } from 'lucide-react';
-import { STATUS_LABELS, formatVND } from '../utils/bookHelpers.js';
+import { Award, Bookmark, BookOpenCheck, Clock, Pencil, Trash2 } from 'lucide-react';
+import { STATUS_LABELS, formatVND, isLimitedBook } from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
@@ -13,11 +13,12 @@ function StatusIcon({ status }) {
  * Thẻ hiển thị một quyển sách trong chế độ xem lưới.
  */
 export default function BookCard({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
+  const isLimited = isLimitedBook(book);
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
   const metaLine = book.publisher ? `${book.publisher} · ${genresText}` : genresText;
 
   return (
-    <article className="book-card">
+    <article className={`book-card ${isLimited ? 'book-card--limited' : ''}`}>
       <button
         type="button"
         className="book-card-clickable"
@@ -26,6 +27,12 @@ export default function BookCard({ book, canEdit = true, onViewDetail, onEdit, o
       >
         <div className="book-cover-frame">
           <BookCover coverUrl={book.coverUrl} title={book.title} author={book.author} />
+          {isLimited && (
+            <span className="limited-ribbon" aria-label="Phiên bản Limited">
+              <Award size={12} aria-hidden="true" />
+              <span>Limited</span>
+            </span>
+          )}
         </div>
 
         <div className="book-card-body">
