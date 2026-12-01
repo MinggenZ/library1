@@ -442,16 +442,28 @@ export async function upsertLibraryShare({ ownerId, ownerEmail, ownerName, membe
   const shareRef = doc(db, SHARES_COLLECTION, shareId);
   const path = `${SHARES_COLLECTION}/${shareId}`;
 
+  let existingSnap;
   try {
-    const existingSnap = await getDoc(shareRef);
-    if (existingSnap.exists()) {
+    existingSnap = await getDoc(shareRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+    return null;
+  }
+
+  if (existingSnap.exists()) {
+    try {
       await updateDoc(shareRef, {
         role: safeRole,
         updatedAt: serverTimestamp(),
       });
       return 'updated';
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+      return null;
     }
+  }
 
+  try {
     await setDoc(shareRef, {
       ownerId,
       ownerEmail: cleanOwnerEmail,
@@ -463,7 +475,7 @@ export async function upsertLibraryShare({ ownerId, ownerEmail, ownerName, membe
     });
     return 'created';
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    handleFirestoreError(error, OperationType.CREATE, path);
     return null;
   }
 }

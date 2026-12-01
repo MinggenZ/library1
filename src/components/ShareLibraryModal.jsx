@@ -82,9 +82,16 @@ export default function ShareLibraryModal({
         );
       }
     } catch (err) {
-      setErrorText(
-        err instanceof Error ? err.message : 'Không thể chia sẻ lúc này. Vui lòng thử lại.'
-      );
+      const rawMsg = err instanceof Error ? err.message : '';
+      if (rawMsg.startsWith('{')) {
+        setErrorText(
+          rawMsg.includes('Quota exceeded')
+            ? 'Đã chạm hạn mức ghi miễn phí trong ngày của Firestore.'
+            : 'Không đủ quyền thực hiện chia sẻ hoặc phiên đăng nhập cần làm mới. Vui lòng thử lại.'
+        );
+      } else {
+        setErrorText(rawMsg || 'Không thể chia sẻ lúc này. Vui lòng thử lại.');
+      }
     } finally {
       setIsSubmitting(false);
     }

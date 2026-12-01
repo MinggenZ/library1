@@ -176,7 +176,17 @@ service cloud.firestore {
     match /libraryShares/{shareId} {
       allow get: if isVerified() &&
         isValidShareId(shareId) &&
-        (existing().ownerId == request.auth.uid || existing().memberEmail == callerEmail());
+        (
+          (
+            resource == null &&
+            shareId.size() > request.auth.uid.size() + 2 &&
+            shareId[0 : request.auth.uid.size() + 2] == request.auth.uid + '__'
+          ) ||
+          (
+            resource != null &&
+            (existing().ownerId == request.auth.uid || existing().memberEmail == callerEmail())
+          )
+        );
 
       allow list: if isVerified() &&
         (resource.data.ownerId == request.auth.uid || resource.data.memberEmail == callerEmail());
@@ -204,15 +214,16 @@ service cloud.firestore {
 
       allow delete: if isVerified() &&
         isValidShareId(shareId) &&
+        resource != null &&
         (existing().ownerId == request.auth.uid || existing().memberEmail == callerEmail());
     }
 
     // Đường dẫn cũ chỉ giữ quyền đọc và xóa cho chính chủ để tự động chuyển dữ liệu sang /libraries/{ownerId}/books
     match /books/{bookId} {
-      allow get: if isSignedIn() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+      allow get: if isSignedIn() && isValidId(bookId) && resource != null && existing().ownerId == request.auth.uid;
       allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
       allow create, update: if false;
-      allow delete: if isVerified() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+      allow delete: if isVerified() && isValidId(bookId) && resource != null && existing().ownerId == request.auth.uid;
     }
   }
 }
