@@ -1,9 +1,9 @@
-import { BookMarked, Dices, LogOut, Moon, Plus, Search, Sun, X } from 'lucide-react';
+import { BookMarked, Dices, LogOut, Moon, Plus, Search, Share2, Sun, X } from 'lucide-react';
 import PWAInstallButton from './PWAInstallButton.jsx';
 
 /**
  * Thanh đầu trang gồm: Logo thư viện, ô tìm kiếm nhanh và cụm hành động
- * (PWA, Ngẫu nhiên, Chuyển giao diện Sáng/Tối, Thêm sách, Đăng xuất).
+ * (PWA, Ngẫu nhiên, Chia sẻ, Chuyển giao diện Sáng/Tối, Thêm sách, Đăng xuất).
  */
 export default function HeaderBar({
   searchQuery,
@@ -11,6 +11,10 @@ export default function HeaderBar({
   onAddClick,
   onRandomClick,
   canPickRandom,
+  canEdit = true,
+  isOwnLibrary = true,
+  shareCount = 0,
+  onShareClick,
   theme,
   onToggleTheme,
   userEmail,
@@ -72,8 +76,23 @@ export default function HeaderBar({
             aria-label="Chọn ngẫu nhiên 1 quyển sách"
           >
             <Dices size={17} strokeWidth={2} aria-hidden="true" />
-            <span className="random-btn-label">Ngẫu nhiên</span>
+            <span className="header-btn-label">Ngẫu nhiên</span>
           </button>
+
+          {isOwnLibrary && onShareClick && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onShareClick}
+              title="Chia sẻ thư viện cho tài khoản Google khác"
+              aria-label="Chia sẻ thư viện"
+            >
+              <Share2 size={16} strokeWidth={2} aria-hidden="true" />
+              <span className="header-btn-label">
+                Chia sẻ{shareCount > 0 ? ` (${shareCount})` : ''}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -86,10 +105,12 @@ export default function HeaderBar({
             {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
           </button>
 
-          <button type="button" className="btn btn-primary" onClick={onAddClick}>
-            <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
-            <span>Thêm sách</span>
-          </button>
+          {canEdit && (
+            <button type="button" className="btn btn-primary" onClick={onAddClick}>
+              <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
+              <span>Thêm sách</span>
+            </button>
+          )}
 
           {onSignOut && (
             <button

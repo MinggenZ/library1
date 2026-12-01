@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { BookOpen, Plus } from 'lucide-react';
+import { ArrowLeft, BookOpen, LogOut as LeaveIcon, Plus, Users } from 'lucide-react';
 import {
   createFirestoreBook,
   deleteFirestoreBook,
+  migrateLegacyBooks,
+  removeLibraryShare,
   seedSampleBooks,
   subscribeBooks,
+  subscribeMyShares,
+  subscribeSharedWithMe,
   updateFirestoreBook,
 } from './api/firestoreBooks.js';
 import AuthGate from './components/AuthGate.jsx';
@@ -20,6 +24,7 @@ import HeaderBar from './components/HeaderBar.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import PublisherChart from './components/PublisherChart.jsx';
 import RandomBookModal from './components/RandomBookModal.jsx';
+import ShareLibraryModal from './components/ShareLibraryModal.jsx';
 import StatsBar from './components/StatsBar.jsx';
 import ToastContainer from './components/ToastContainer.jsx';
 import { auth, googleProvider } from './lib/firebase.js';
@@ -54,6 +59,13 @@ function LibraryApp() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRandomOpen, setIsRandomOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+
+  // Trạng thái chia sẻ thư viện kiểu Google Drive
+  const [myShares, setMyShares] = useState([]);
+  const [sharedWithMe, setSharedWithMe] = useState([]);
+  const [sharesLoaded, setSharesLoaded] = useState(false);
+  const [activeLibraryOwnerId, setActiveLibraryOwnerId] = useState('');
 
   // Giao diện Sáng / Tối
   const [theme, setTheme] = useState(() => {
@@ -111,48 +123,129 @@ function LibraryApp() {
       setAuthReady(true);
       if (!firebaseUser) {
         setAllBooks([]);
+        setMyShares([]);
+        setSharedWithMe([]);
+        setSharesLoaded(false);
+        setActiveLibraryOwnerId('');
+        setIsShareOpen(false);
         setIsLoading(false);
       }
     });
     return () => unsubscribe();
   }, []);
 
-  // Lắng nghe dữ liệu sách thời gian thực từ Firestore khi đã đăng nhập
+  // Lắng nghe danh sách chia sẻ (của mình và những thư viện được chia sẻ cho mình)
   useEffect(() => {
     if (!authReady || !user) return undefined;
 
-    setIsLoading(true);
-    setLoadError('');
-
-    const unsubscribe = subscribeBooks(
+    const unsubMyShares = subscribeMyShares(
       user.uid,
-      async (books) => {
-        // Tự động nạp 4 sách mẫu một lần duy nhất cho tài khoản mới chưa có sách
-        const seedFlagKey = `library_seeded_${user.uid}`;
-        if (books.length === 0 && !localStorage.getItem(seedFlagKey)) {
-          localStorage.setItem(seedFlagKey, '1');
-          try {
-            await seedSampleBooks(user.uid);
-            return;
-          } catch (seedErr) {
-            console.error('Lỗi khi nạp sách mẫu:', seedErr);
-          }
-        }
+      (list) => setMyShares(list),
+      () => {}
+    );
 
-        setAllBooks(books);
-        setIsLoading(false);
+    const unsubSharedWithMe = subscribeSharedWithMe(
+      user.email,
+      (list) => {
+        setSharedWithMe(list);
+        setSharesLoaded(true);
       },
-      (error) => {
-        const message = error?.message?.includes('Quota exceeded')
-          ? 'Đã vượt hạn mức đọc/ghi miễn phí trong ngày của Firestore. Hạn mức sẽ tự khôi phục vào ngày mai.'
-          : 'Không thể tải dữ liệu từ Firestore. Vui lòng kiểm tra kết nối mạng.';
-        setLoadError(message);
-        setIsLoading(false);
+      () => {
+        setSharesLoaded(true);
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      unsubMyShares();
+      unsubSharedWithMe();
+    };
   }, [authReady, user]);
+
+  const targetOwnerId = activeLibraryOwnerId || user?.uid || '';
+  const isOwnLibrary = Boolean(user && targetOwnerId === user.uid);
+
+  const activeSharedEntry = useMemo(() => {
+    if (isOwnLibrary) return null;
+    return sharedWithMe.find((item) => item.ownerId === targetOwnerId) || null;
+  }, [isOwnLibrary, sharedWithMe, targetOwnerId]);
+
+  const canEdit = isOwnLibrary || activeSharedEntry?.role === 'editor';
+
+  // Nếu thư viện đang xem bị thu hồi quyền chia sẻ thì tự động quay về thư viện của mình
+  useEffect(() => {
+    if (!user || !sharesLoaded || isOwnLibrary) return;
+    if (!activeSharedEntry) {
+      setActiveLibraryOwnerId('');
+      setDetailBook(null);
+      setFormModal({ open: false, book: null });
+      setDeleteTarget(null);
+      showToast('Quyền truy cập thư viện được chia sẻ đã thay đổi.', 'error');
+    }
+  }, [user, sharesLoaded, isOwnLibrary, activeSharedEntry, showToast]);
+
+  // Lắng nghe dữ liệu sách thời gian thực từ Firestore cho thư viện đang chọn
+  useEffect(() => {
+    if (!authReady || !user || !targetOwnerId) return undefined;
+
+    let cancelled = false;
+    let unsubscribe = () => {};
+
+    setIsLoading(true);
+    setLoadError('');
+    setDetailBook(null);
+
+    const startSubscription = async () => {
+      // Nếu mở thư viện của chính mình, tự động chuyển dữ liệu cũ từ /books sang /libraries/{uid}/books nếu có
+      if (targetOwnerId === user.uid) {
+        await migrateLegacyBooks(user.uid);
+        if (cancelled) return;
+      }
+
+      unsubscribe = subscribeBooks(
+        targetOwnerId,
+        async (books) => {
+          if (cancelled) return;
+
+          // Tự động nạp 4 sách mẫu một lần duy nhất cho tài khoản mới chưa có sách ở thư viện riêng
+          const seedFlagKey = `library_seeded_${user.uid}`;
+          if (
+            targetOwnerId === user.uid &&
+            books.length === 0 &&
+            !localStorage.getItem(seedFlagKey)
+          ) {
+            localStorage.setItem(seedFlagKey, '1');
+            try {
+              await seedSampleBooks(user.uid);
+              return;
+            } catch (seedErr) {
+              console.error('Lỗi khi nạp sách mẫu:', seedErr);
+            }
+          }
+
+          setAllBooks(books);
+          setIsLoading(false);
+        },
+        (error) => {
+          if (cancelled) return;
+          const rawMsg = error?.message || '';
+          const message = rawMsg.includes('Quota exceeded')
+            ? 'Đã vượt hạn mức đọc/ghi miễn phí trong ngày của Firestore. Hạn mức sẽ tự khôi phục vào ngày mai.'
+            : rawMsg.toLowerCase().includes('permission')
+              ? 'Bạn không có quyền truy cập thư viện này hoặc quyền chia sẻ vừa bị thu hồi.'
+              : 'Không thể tải dữ liệu từ Firestore. Vui lòng kiểm tra kết nối mạng.';
+          setLoadError(message);
+          setIsLoading(false);
+        }
+      );
+    };
+
+    startSubscription();
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [authReady, user, targetOwnerId]);
 
   // Tính 5 chỉ số thống kê: tổng sách, 3 trạng thái đọc và tổng số tiền (VNĐ)
   const stats = useMemo(() => {
@@ -313,29 +406,32 @@ function LibraryApp() {
   };
 
   const handleOpenAddModal = () => {
+    if (!canEdit) return;
     setFormModal({ open: true, book: null });
   };
 
   const handleOpenEditModal = (book) => {
+    if (!canEdit) return;
     setDetailBook(null);
     setFormModal({ open: true, book });
   };
 
   const handleRequestDelete = (book) => {
+    if (!canEdit) return;
     setDetailBook(null);
     setDeleteTarget(book);
   };
 
   // Lưu sách mới hoặc cập nhật lên Firestore
   const handleSaveBook = async (payload) => {
-    if (!user) return null;
+    if (!user || !targetOwnerId || !canEdit) return null;
     setIsSaving(true);
     try {
       if (formModal.book) {
-        await updateFirestoreBook(formModal.book.id, payload);
+        await updateFirestoreBook(targetOwnerId, formModal.book.id, payload);
         showToast('Đã cập nhật thông tin sách.');
       } else {
-        await createFirestoreBook(user.uid, payload);
+        await createFirestoreBook(targetOwnerId, payload);
         showToast('Đã thêm sách mới vào tủ sách đám mây.');
       }
       setFormModal({ open: false, book: null });
@@ -353,10 +449,10 @@ function LibraryApp() {
 
   // Xóa sách khỏi Firestore
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !targetOwnerId || !canEdit) return;
     setIsDeleting(true);
     try {
-      await deleteFirestoreBook(deleteTarget.id);
+      await deleteFirestoreBook(targetOwnerId, deleteTarget.id);
       showToast('Đã xóa sách khỏi thư viện.');
       setDeleteTarget(null);
     } catch {
@@ -367,12 +463,32 @@ function LibraryApp() {
   };
 
   const handleSeedManually = async () => {
-    if (!user) return;
+    if (!user || !isOwnLibrary) return;
     try {
       await seedSampleBooks(user.uid);
       showToast('Đã nạp 4 quyển sách mẫu.');
     } catch {
       showToast('Không thể nạp sách mẫu lúc này.', 'error');
+    }
+  };
+
+  const handleSelectLibrary = (ownerId) => {
+    const nextId = ownerId === user?.uid ? '' : ownerId;
+    if (nextId === activeLibraryOwnerId) return;
+    setActiveLibraryOwnerId(nextId);
+    setSearchQuery('');
+    setGenreFilter('');
+    setPublisherFilter('');
+    setStatusFilter('all');
+  };
+
+  const handleLeaveSharedLibrary = async (share) => {
+    try {
+      await removeLibraryShare(share.id);
+      setActiveLibraryOwnerId('');
+      showToast(`Đã rời khỏi thư viện của ${share.ownerName || share.ownerEmail}.`);
+    } catch {
+      showToast('Không thể rời khỏi thư viện lúc này.', 'error');
     }
   };
 
@@ -411,6 +527,10 @@ function LibraryApp() {
         onAddClick={handleOpenAddModal}
         onRandomClick={() => setIsRandomOpen(true)}
         canPickRandom={!isLoading && !loadError && allBooks.length > 0}
+        canEdit={canEdit}
+        isOwnLibrary={isOwnLibrary}
+        shareCount={myShares.length}
+        onShareClick={() => setIsShareOpen(true)}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         userEmail={user.email}
@@ -418,6 +538,84 @@ function LibraryApp() {
       />
 
       <main className="main-content container">
+        {(sharedWithMe.length > 0 || !isOwnLibrary) && (
+          <section className="library-switcher-wrap" aria-label="Chuyển đổi thư viện">
+            <div className="library-switcher-tabs" role="tablist" aria-label="Chọn thư viện sách">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isOwnLibrary}
+                className={`library-switcher-tab ${
+                  isOwnLibrary ? 'library-switcher-tab--active' : ''
+                }`}
+                onClick={() => handleSelectLibrary(user.uid)}
+              >
+                <span>Thư viện của tôi</span>
+              </button>
+
+              {sharedWithMe.map((share) => {
+                const active = targetOwnerId === share.ownerId;
+                const ownerLabel = share.ownerName || share.ownerEmail;
+                return (
+                  <button
+                    key={share.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={`library-switcher-tab ${
+                      active ? 'library-switcher-tab--active' : ''
+                    }`}
+                    onClick={() => handleSelectLibrary(share.ownerId)}
+                    title={`${share.ownerEmail} (${
+                      share.role === 'editor' ? 'Chỉnh sửa' : 'Chỉ xem'
+                    })`}
+                  >
+                    <Users size={14} aria-hidden="true" />
+                    <span>{ownerLabel}</span>
+                    <span className="library-role-tag">
+                      {share.role === 'editor' ? 'Chỉnh sửa' : 'Chỉ xem'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {!isOwnLibrary && activeSharedEntry && (
+              <div className="shared-banner">
+                <div className="shared-banner-text">
+                  <strong>
+                    Đang xem thư viện của{' '}
+                    {activeSharedEntry.ownerName || activeSharedEntry.ownerEmail}
+                  </strong>
+                  <span>
+                    {' '}
+                    ({activeSharedEntry.ownerEmail}) · Quyền:{' '}
+                    {activeSharedEntry.role === 'editor' ? 'Chỉnh sửa' : 'Chỉ xem'}
+                  </span>
+                </div>
+                <div className="shared-banner-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handleSelectLibrary(user.uid)}
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" />
+                    <span>Về thư viện của tôi</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => handleLeaveSharedLibrary(activeSharedEntry)}
+                  >
+                    <LeaveIcon size={14} aria-hidden="true" />
+                    <span>Rời khỏi</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         <StatsBar
           stats={stats}
           activeStatus={statusFilter}
@@ -512,27 +710,39 @@ function LibraryApp() {
               <BookOpen size={26} />
             </div>
             <h2 className="empty-state-title">
-              {hasActiveFilters ? 'Không tìm thấy sách phù hợp' : 'Thư viện của bạn đang trống'}
+              {hasActiveFilters
+                ? 'Không tìm thấy sách phù hợp'
+                : isOwnLibrary
+                  ? 'Thư viện của bạn đang trống'
+                  : 'Thư viện được chia sẻ đang trống'}
             </h2>
             <p className="empty-state-desc">
               {hasActiveFilters
                 ? 'Hãy thử đổi từ khóa tìm kiếm, thể loại, nhà phát hành hoặc trạng thái đọc khác.'
-                : 'Hãy thêm quyển sách đầu tiên hoặc nạp nhanh bộ sách mẫu để bắt đầu.'}
+                : canEdit
+                  ? isOwnLibrary
+                    ? 'Hãy thêm quyển sách đầu tiên hoặc nạp nhanh bộ sách mẫu để bắt đầu.'
+                    : 'Chủ thư viện chưa có sách nào hoặc bạn có thể thêm sách mới.'
+                  : 'Chủ thư viện chưa thêm quyển sách nào.'}
             </p>
             {hasActiveFilters ? (
               <button type="button" className="btn btn-secondary" onClick={handleResetFilters}>
                 Hiển thị tất cả sách
               </button>
             ) : (
-              <div style={{ display: 'inline-flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button type="button" className="btn btn-primary" onClick={handleOpenAddModal}>
-                  <Plus size={18} aria-hidden="true" />
-                  <span>Thêm sách đầu tiên</span>
-                </button>
-                <button type="button" className="btn btn-secondary" onClick={handleSeedManually}>
-                  Nạp 4 sách mẫu
-                </button>
-              </div>
+              canEdit && (
+                <div style={{ display: 'inline-flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button type="button" className="btn btn-primary" onClick={handleOpenAddModal}>
+                    <Plus size={18} aria-hidden="true" />
+                    <span>Thêm sách đầu tiên</span>
+                  </button>
+                  {isOwnLibrary && (
+                    <button type="button" className="btn btn-secondary" onClick={handleSeedManually}>
+                      Nạp 4 sách mẫu
+                    </button>
+                  )}
+                </div>
+              )
             )}
           </div>
         )}
@@ -543,6 +753,7 @@ function LibraryApp() {
               <BookCard
                 key={book.id}
                 book={book}
+                canEdit={canEdit}
                 onViewDetail={setDetailBook}
                 onEdit={handleOpenEditModal}
                 onDelete={handleRequestDelete}
@@ -557,6 +768,7 @@ function LibraryApp() {
               <BookListRow
                 key={book.id}
                 book={book}
+                canEdit={canEdit}
                 onViewDetail={setDetailBook}
                 onEdit={handleOpenEditModal}
                 onDelete={handleRequestDelete}
@@ -568,6 +780,7 @@ function LibraryApp() {
 
       <BookDetailModal
         book={detailBook}
+        canEdit={canEdit}
         onClose={() => setDetailBook(null)}
         onEdit={handleOpenEditModal}
         onDelete={handleRequestDelete}
@@ -592,8 +805,17 @@ function LibraryApp() {
       <RandomBookModal
         isOpen={isRandomOpen}
         allBooks={allBooks}
+        canEdit={canEdit}
         onClose={() => setIsRandomOpen(false)}
         onEdit={handleOpenEditModal}
+      />
+
+      <ShareLibraryModal
+        isOpen={isShareOpen}
+        user={user}
+        shares={myShares}
+        onClose={() => setIsShareOpen(false)}
+        onNotify={showToast}
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

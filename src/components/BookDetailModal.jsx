@@ -7,7 +7,7 @@ import StarRating from './StarRating.jsx';
 /**
  * Hộp thoại xem đầy đủ thông tin chi tiết của một quyển sách.
  */
-export default function BookDetailModal({ book, onClose, onEdit, onDelete }) {
+export default function BookDetailModal({ book, canEdit = true, onClose, onEdit, onDelete }) {
   useEffect(() => {
     if (!book) return undefined;
     const handleKeyDown = (event) => {
@@ -107,22 +107,30 @@ export default function BookDetailModal({ book, onClose, onEdit, onDelete }) {
         </div>
 
         <div className="modal-footer">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => onDelete(book)}
-          >
-            <Trash2 size={15} aria-hidden="true" />
-            <span>Xóa sách</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => onEdit(book)}
-          >
-            <Pencil size={15} aria-hidden="true" />
-            <span>Chỉnh sửa</span>
-          </button>
+          {canEdit ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => onDelete(book)}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                <span>Xóa sách</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => onEdit(book)}
+              >
+                <Pencil size={15} aria-hidden="true" />
+                <span>Chỉnh sửa</span>
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>
+              Đóng
+            </button>
+          )}
         </div>
       </div>
     </div>

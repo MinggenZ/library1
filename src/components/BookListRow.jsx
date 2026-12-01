@@ -6,7 +6,7 @@ import StarRating from './StarRating.jsx';
 /**
  * Dòng hiển thị một quyển sách trong chế độ xem danh sách.
  */
-export default function BookListRow({ book, onViewDetail, onEdit, onDelete }) {
+export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
 
   return (
@@ -46,26 +46,30 @@ export default function BookListRow({ book, onViewDetail, onEdit, onDelete }) {
 
       <div className="list-price tabular-nums">{formatVND(book.price)}</div>
 
-      <div className="card-actions">
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onEdit(book)}
-          aria-label={`Chỉnh sửa ${book.title}`}
-          title="Chỉnh sửa"
-        >
-          <Pencil size={15} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn icon-btn--danger"
-          onClick={() => onDelete(book)}
-          aria-label={`Xóa ${book.title}`}
-          title="Xóa sách"
-        >
-          <Trash2 size={15} />
-        </button>
-      </div>
+      {canEdit ? (
+        <div className="card-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => onEdit(book)}
+            aria-label={`Chỉnh sửa ${book.title}`}
+            title="Chỉnh sửa"
+          >
+            <Pencil size={15} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn icon-btn--danger"
+            onClick={() => onDelete(book)}
+            aria-label={`Xóa ${book.title}`}
+            title="Xóa sách"
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
+      ) : (
+        <div className="card-actions" aria-hidden="true" />
+      )}
     </article>
   );
 }

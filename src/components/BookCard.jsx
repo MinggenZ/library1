@@ -12,7 +12,7 @@ function StatusIcon({ status }) {
 /**
  * Thẻ hiển thị một quyển sách trong chế độ xem lưới.
  */
-export default function BookCard({ book, onViewDetail, onEdit, onDelete }) {
+export default function BookCard({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
   const metaLine = book.publisher ? `${book.publisher} · ${genresText}` : genresText;
 
@@ -51,26 +51,28 @@ export default function BookCard({ book, onViewDetail, onEdit, onDelete }) {
 
       <div className="book-card-footer">
         <span className="book-price tabular-nums">{formatVND(book.price)}</span>
-        <div className="card-actions">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => onEdit(book)}
-            aria-label={`Chỉnh sửa ${book.title}`}
-            title="Chỉnh sửa"
-          >
-            <Pencil size={15} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn icon-btn--danger"
-            onClick={() => onDelete(book)}
-            aria-label={`Xóa ${book.title}`}
-            title="Xóa sách"
-          >
-            <Trash2 size={15} />
-          </button>
-        </div>
+        {canEdit && (
+          <div className="card-actions">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => onEdit(book)}
+              aria-label={`Chỉnh sửa ${book.title}`}
+              title="Chỉnh sửa"
+            >
+              <Pencil size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn--danger"
+              onClick={() => onDelete(book)}
+              aria-label={`Xóa ${book.title}`}
+              title="Xóa sách"
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );

@@ -12,6 +12,20 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 254 &&
+        email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidShareId(id) {
+      return id is string &&
+        id.size() >= 7 &&
+        id.size() <= 390 &&
+        id.matches('^[a-zA-Z0-9_\\-]+__[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -25,7 +39,13 @@ service cloud.firestore {
     }
 
     function isVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string;
+    }
+
+    function callerEmail() {
+      return request.auth.token.email.lower();
     }
 
     function isValidCoverUrl(url) {
@@ -41,7 +61,7 @@ service cloud.firestore {
     }
 
     // Kiểm tra toàn bộ cấu trúc và giới hạn độ dài của thực thể Book (đồng bộ với firebase-blueprint.json)
-    function isValidBook(data) {
+    function isValidBook(data, expectedOwnerId) {
       return data.keys().hasAll([
           'ownerId', 'title', 'author', 'publisher', 'genres', 'coverUrl',
           'status', 'rating', 'notes', 'price', 'createdAt', 'updatedAt'
@@ -51,7 +71,7 @@ service cloud.firestore {
           'status', 'rating', 'notes', 'price', 'createdAt', 'updatedAt'
         ]) &&
         data.ownerId is string &&
-        data.ownerId == request.auth.uid &&
+        data.ownerId == expectedOwnerId &&
         data.ownerId.size() >= 1 &&
         data.ownerId.size() <= 128 &&
         data.title is string &&
@@ -83,25 +103,61 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    match /books/{bookId} {
-      // Đọc từng tài liệu chỉ cho phép chính chủ sở hữu
-      allow get: if isSignedIn() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+    // Kiểm tra cấu trúc thực thể LibraryShare
+    function isValidLibraryShare(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerEmail', 'ownerName', 'memberEmail', 'role', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'ownerName', 'memberEmail', 'role', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidEmail(data.ownerEmail) &&
+        data.ownerName is string &&
+        data.ownerName.size() <= 120 &&
+        isValidEmail(data.memberEmail) &&
+        data.role in ['viewer', 'editor'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
 
-      // Truy vấn danh sách bắt buộc phải lọc đúng ownerId của người đăng nhập
-      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    // Kiểm tra quyền truy cập thư viện được chia sẻ thông qua đường dẫn định danh ownerId__email
+    function isSharedViewer(ownerId) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/libraryShares/$(ownerId + '__' + callerEmail()));
+    }
 
-      // Thêm sách mới: kiểm tra xác thực, ID hợp lệ, schema chuẩn và timestamp máy chủ
-      allow create: if isVerified() &&
+    function isSharedEditor(ownerId) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/libraryShares/$(ownerId + '__' + callerEmail())) &&
+        get(/databases/$(database)/documents/libraryShares/$(ownerId + '__' + callerEmail())).data.role == 'editor';
+    }
+
+    // Thư viện sách theo từng chủ sở hữu và người được chia sẻ tin cậy
+    match /libraries/{ownerId}/books/{bookId} {
+      allow get: if isSignedIn() &&
+        isValidId(ownerId) &&
         isValidId(bookId) &&
-        isValidBook(incoming()) &&
+        (request.auth.uid == ownerId || isSharedViewer(ownerId));
+
+      allow list: if isSignedIn() &&
+        isValidId(ownerId) &&
+        (request.auth.uid == ownerId || isSharedViewer(ownerId));
+
+      allow create: if isVerified() &&
+        isValidId(ownerId) &&
+        isValidId(bookId) &&
+        isValidBook(incoming(), ownerId) &&
+        (request.auth.uid == ownerId || isSharedEditor(ownerId)) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 
-      // Cập nhật sách: chỉ chủ sở hữu, giữ nguyên ownerId và createdAt, chỉ sửa các trường cho phép
       allow update: if isVerified() &&
+        isValidId(ownerId) &&
         isValidId(bookId) &&
-        isValidBook(incoming()) &&
-        existing().ownerId == request.auth.uid &&
+        isValidBook(incoming(), ownerId) &&
+        (request.auth.uid == ownerId || isSharedEditor(ownerId)) &&
+        existing().ownerId == ownerId &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
@@ -110,7 +166,52 @@ service cloud.firestore {
           'rating', 'notes', 'price', 'updatedAt'
         ]);
 
-      // Xóa sách: chỉ chủ sở hữu mới được xóa
+      allow delete: if isVerified() &&
+        isValidId(ownerId) &&
+        isValidId(bookId) &&
+        (request.auth.uid == ownerId || isSharedEditor(ownerId));
+    }
+
+    // Quản lý danh sách người được chia sẻ (kiểu Google Drive)
+    match /libraryShares/{shareId} {
+      allow get: if isVerified() &&
+        isValidShareId(shareId) &&
+        (existing().ownerId == request.auth.uid || existing().memberEmail == callerEmail());
+
+      allow list: if isVerified() &&
+        (resource.data.ownerId == request.auth.uid || resource.data.memberEmail == callerEmail());
+
+      allow create: if isVerified() &&
+        isValidShareId(shareId) &&
+        isValidLibraryShare(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().ownerEmail == callerEmail() &&
+        incoming().memberEmail != callerEmail() &&
+        shareId == incoming().ownerId + '__' + incoming().memberEmail &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidShareId(shareId) &&
+        isValidLibraryShare(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().memberEmail == existing().memberEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt']);
+
+      allow delete: if isVerified() &&
+        isValidShareId(shareId) &&
+        (existing().ownerId == request.auth.uid || existing().memberEmail == callerEmail());
+    }
+
+    // Đường dẫn cũ chỉ giữ quyền đọc và xóa cho chính chủ để tự động chuyển dữ liệu sang /libraries/{ownerId}/books
+    match /books/{bookId} {
+      allow get: if isSignedIn() && isValidId(bookId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create, update: if false;
       allow delete: if isVerified() && isValidId(bookId) && existing().ownerId == request.auth.uid;
     }
   }

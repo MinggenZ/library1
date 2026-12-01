@@ -46,7 +46,13 @@ function buildReelSequence(pool, winner) {
  * Hộp thoại chọn sách ngẫu nhiên trong toàn bộ thư viện với hiệu ứng dải sách chạy từ phải sang trái.
  * Ngay khi dừng lại ở một quyển sách sẽ hiển thị đầy đủ thông tin chi tiết của quyển đó.
  */
-export default function RandomBookModal({ isOpen, allBooks, onClose, onEdit }) {
+export default function RandomBookModal({
+  isOpen,
+  allBooks,
+  canEdit = true,
+  onClose,
+  onEdit,
+}) {
   const [reelItems, setReelItems] = useState([]);
   const [winnerBook, setWinnerBook] = useState(null);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'spinning' | 'landed'
@@ -323,7 +329,7 @@ export default function RandomBookModal({ isOpen, allBooks, onClose, onEdit }) {
             <RotateCw size={16} aria-hidden="true" />
             <span>{isSpinning ? 'Quay lại' : 'Chọn quyển khác'}</span>
           </button>
-          {isLanded && winnerBook && onEdit && (
+          {canEdit && isLanded && winnerBook && onEdit && (
             <button
               type="button"
               className="btn btn-primary"

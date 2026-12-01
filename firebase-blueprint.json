@@ -2,12 +2,12 @@
   "entities": {
     "Book": {
       "title": "Book",
-      "description": "Một quyển sách trong thư viện cá nhân của người dùng.",
+      "description": "Một quyển sách trong thư viện cá nhân hoặc thư viện được chia sẻ.",
       "type": "object",
       "properties": {
         "ownerId": {
           "type": "string",
-          "description": "Firebase Auth UID của chủ sở hữu sách.",
+          "description": "Firebase Auth UID của chủ sở hữu thư viện.",
           "minLength": 1,
           "maxLength": 128
         },
@@ -80,12 +80,74 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LibraryShare": {
+      "title": "LibraryShare",
+      "description": "Quyền chia sẻ thư viện sách cho một tài khoản Google tin cậy (giống Google Drive).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID của chủ thư viện.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerEmail": {
+          "type": "string",
+          "description": "Email Google viết thường của chủ thư viện.",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Tên hiển thị của chủ thư viện.",
+          "maxLength": 120
+        },
+        "memberEmail": {
+          "type": "string",
+          "description": "Email Google viết thường của người được chia sẻ.",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "description": "Phân quyền truy cập: viewer (chỉ xem) hoặc editor (chỉnh sửa).",
+          "enum": ["viewer", "editor"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm chia sẻ (Firestore serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm cập nhật quyền gần nhất (Firestore serverTimestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "ownerName",
+        "memberEmail",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
+    "/libraries/{ownerId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Danh sách sách thuộc thư viện của ownerId, cho phép chủ sở hữu và những tài khoản Google được chia sẻ trong libraryShares truy cập theo vai trò."
+    },
+    "/libraryShares/{shareId}": {
+      "schema": { "$ref": "#/entities/LibraryShare" },
+      "description": "Danh sách phân quyền chia sẻ thư viện theo cặp ownerId__memberEmail."
+    },
     "/books/{bookId}": {
       "schema": { "$ref": "#/entities/Book" },
-      "description": "Bộ sưu tập sách cá nhân, mỗi quyển sách thuộc về đúng một người dùng qua ownerId."
+      "description": "Bộ sưu tập cũ chỉ dùng để tự động chuyển dữ liệu của chủ sở hữu sang /libraries/{ownerId}/books."
     }
   }
 }

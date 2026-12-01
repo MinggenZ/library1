@@ -2023,9 +2023,224 @@ button {
   }
 }
 
-@media (max-width: 520px) {
-  .random-btn-label {
+@media (max-width: 640px) {
+  .header-btn-label {
     display: none;
+  }
+}
+
+/* ================= LIBRARY SWITCHER & SHARE MODAL ================= */
+.library-switcher-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.library-switcher-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.library-switcher-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.library-switcher-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.library-switcher-tab--active {
+  background-color: var(--bg-accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-text);
+}
+
+.library-role-tag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.library-switcher-tab--active .library-role-tag {
+  color: var(--accent-text);
+}
+
+.shared-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--accent-primary);
+  background-color: var(--bg-accent-soft);
+}
+
+.shared-banner-text {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.shared-banner-text span {
+  color: var(--text-secondary);
+}
+
+.shared-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.share-intro {
+  margin: 0 0 var(--space-4) 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.share-invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-5);
+}
+
+.share-invite-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.share-role-select {
+  height: 42px;
+}
+
+.share-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-3);
+}
+
+.share-member-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+}
+
+.share-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+}
+
+.share-member-row:last-child {
+  border-bottom: none;
+}
+
+.share-member-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.share-member-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-you-tag {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.share-member-email {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-owner-badge {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.share-member-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.share-member-select {
+  height: 34px;
+  font-size: 0.82rem;
+  padding: 0 var(--space-2);
+}
+
+.share-empty-hint {
+  padding: var(--space-4);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.share-modal-footer {
+  justify-content: space-between;
+}
+
+@media (max-width: 600px) {
+  .share-invite-row {
+    grid-template-columns: 1fr;
+  }
+
+  .share-member-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .share-member-actions {
+    justify-content: space-between;
+  }
+
+  .share-modal-footer {
+    flex-wrap: wrap;
   }
 }
 
