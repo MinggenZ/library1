@@ -6,6 +6,7 @@ import BookCover from './BookCover.jsx';
 const EMPTY_FORM = {
   title: '',
   author: '',
+  publisher: '',
   genres: [],
   coverUrl: '',
   status: 'chua_doc',
@@ -16,10 +17,17 @@ const EMPTY_FORM = {
 
 /**
  * Hộp thoại biểu mẫu Thêm sách mới hoặc Chỉnh sửa thông tin sách.
- * Hỗ trợ kéo thả / chọn ảnh bìa trực tiếp từ thiết bị (hoặc dán link ảnh),
+ * Hỗ trợ nhập nhà phát hành, kéo thả / chọn ảnh bìa trực tiếp từ thiết bị,
  * nhập nhiều thể loại tự do và kiểm tra dữ liệu đầu vào trước khi lưu.
  */
-export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, onSubmit }) {
+export default function BookFormModal({
+  isOpen,
+  initialBook,
+  availablePublishers = [],
+  isSaving,
+  onClose,
+  onSubmit,
+}) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [genreInput, setGenreInput] = useState('');
   const [errors, setErrors] = useState({});
@@ -37,6 +45,7 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
       setForm({
         title: initialBook.title || '',
         author: initialBook.author || '',
+        publisher: initialBook.publisher || '',
         genres: Array.isArray(initialBook.genres) ? initialBook.genres : [],
         coverUrl: initialBook.coverUrl || '',
         status: initialBook.status || 'chua_doc',
@@ -176,6 +185,7 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
     const payload = {
       title: form.title.trim(),
       author: form.author.trim(),
+      publisher: form.publisher.trim(),
       genres: finalGenres,
       coverUrl: form.coverUrl.trim(),
       status: form.status,
@@ -242,7 +252,7 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
                 {errors.title && <span className="form-error">{errors.title}</span>}
               </div>
 
-              <div className="form-field form-field--full">
+              <div className="form-field">
                 <label htmlFor="book-author" className="form-label">
                   Tác giả<span className="required-mark">*</span>
                 </label>
@@ -257,6 +267,28 @@ export default function BookFormModal({ isOpen, initialBook, isSaving, onClose, 
                   required
                 />
                 {errors.author && <span className="form-error">{errors.author}</span>}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="book-publisher" className="form-label">
+                  Nhà phát hành
+                </label>
+                <input
+                  id="book-publisher"
+                  type="text"
+                  list="publisher-suggestions"
+                  className={`form-input ${errors.publisher ? 'form-input--error' : ''}`}
+                  placeholder="Ví dụ: Nhã Nam, NXB Trẻ, Kim Đồng..."
+                  value={form.publisher}
+                  onChange={(e) => updateField('publisher', e.target.value)}
+                  maxLength={150}
+                />
+                <datalist id="publisher-suggestions">
+                  {availablePublishers.map((pub) => (
+                    <option key={pub} value={pub} />
+                  ))}
+                </datalist>
+                {errors.publisher && <span className="form-error">{errors.publisher}</span>}
               </div>
 
               <div className="form-field form-field--full">

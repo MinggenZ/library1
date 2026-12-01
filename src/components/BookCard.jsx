@@ -14,6 +14,7 @@ function StatusIcon({ status }) {
  */
 export default function BookCard({ book, onViewDetail, onEdit, onDelete }) {
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
+  const metaLine = book.publisher ? `${book.publisher} · ${genresText}` : genresText;
 
   return (
     <article className="book-card">
@@ -40,8 +41,8 @@ export default function BookCard({ book, onViewDetail, onEdit, onDelete }) {
             {book.author}
           </p>
 
-          <div className="book-meta-line" title={genresText}>
-            {genresText}
+          <div className="book-meta-line" title={metaLine}>
+            {metaLine}
           </div>
 
           <StarRating rating={book.rating} size={14} />

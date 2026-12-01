@@ -35,10 +35,10 @@ export default function HeaderBar({
           <input
             type="search"
             className="search-input"
-            placeholder="Tìm theo tiêu đề hoặc tên tác giả..."
+            placeholder="Tìm tiêu đề, tác giả hoặc nhà phát hành..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            aria-label="Tìm kiếm sách theo tiêu đề hoặc tác giả"
+            aria-label="Tìm kiếm sách theo tiêu đề, tác giả hoặc nhà phát hành"
           />
           {searchQuery && (
             <button

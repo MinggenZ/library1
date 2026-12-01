@@ -23,6 +23,11 @@
           "minLength": 1,
           "maxLength": 150
         },
+        "publisher": {
+          "type": "string",
+          "description": "Tên nhà phát hành (tùy chọn).",
+          "maxLength": 150
+        },
         "genres": {
           "type": "array",
           "description": "Danh sách nhiều thể loại tự do của sách (tối đa 15)."
@@ -65,6 +70,7 @@
         "ownerId",
         "title",
         "author",
+        "publisher",
         "genres",
         "coverUrl",
         "status",

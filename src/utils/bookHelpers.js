@@ -169,6 +169,11 @@ export function validateBookForm(form) {
     errors.author = 'Tên tác giả không được vượt quá 150 ký tự.';
   }
 
+  const publisher = (form.publisher || '').trim();
+  if (publisher.length > 150) {
+    errors.publisher = 'Tên nhà phát hành không được vượt quá 150 ký tự.';
+  }
+
   if (!['chua_doc', 'dang_doc', 'da_doc'].includes(form.status)) {
     errors.status = 'Vui lòng chọn trạng thái đọc hợp lệ.';
   }

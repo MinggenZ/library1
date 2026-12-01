@@ -18,6 +18,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import FilterToolbar from './components/FilterToolbar.jsx';
 import HeaderBar from './components/HeaderBar.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
+import PublisherChart from './components/PublisherChart.jsx';
 import StatsBar from './components/StatsBar.jsx';
 import ToastContainer from './components/ToastContainer.jsx';
 import { auth, googleProvider } from './lib/firebase.js';
@@ -41,6 +42,7 @@ function LibraryApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [genreFilter, setGenreFilter] = useState('');
+  const [publisherFilter, setPublisherFilter] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [viewMode, setViewMode] = useState('grid');
 
@@ -108,10 +110,9 @@ function LibraryApp() {
         setIsLoading(false);
       },
       (error) => {
-        const message =
-          error?.message?.includes('Quota exceeded')
-            ? 'Đã vượt hạn mức đọc/ghi miễn phí trong ngày của Firestore. Hạn mức sẽ tự khôi phục vào ngày mai.'
-            : 'Không thể tải dữ liệu từ Firestore. Vui lòng kiểm tra kết nối mạng.';
+        const message = error?.message?.includes('Quota exceeded')
+          ? 'Đã vượt hạn mức đọc/ghi miễn phí trong ngày của Firestore. Hạn mức sẽ tự khôi phục vào ngày mai.'
+          : 'Không thể tải dữ liệu từ Firestore. Vui lòng kiểm tra kết nối mạng.';
         setLoadError(message);
         setIsLoading(false);
       }
@@ -120,16 +121,19 @@ function LibraryApp() {
     return () => unsubscribe();
   }, [authReady, user]);
 
-  // Tính 4 chỉ số thống kê đọc sách cơ bản
+  // Tính 5 chỉ số thống kê: tổng sách, 3 trạng thái đọc và tổng số tiền (VNĐ)
   const stats = useMemo(() => {
     let daDoc = 0;
     let dangDoc = 0;
     let chuaDoc = 0;
+    let totalPrice = 0;
 
     for (const book of allBooks) {
       if (book.status === 'da_doc') daDoc += 1;
       else if (book.status === 'dang_doc') dangDoc += 1;
       else chuaDoc += 1;
+
+      totalPrice += Number(book.price) || 0;
     }
 
     return {
@@ -137,6 +141,7 @@ function LibraryApp() {
       da_doc: daDoc,
       dang_doc: dangDoc,
       chua_doc: chuaDoc,
+      totalPrice,
     };
   }, [allBooks]);
 
@@ -151,11 +156,36 @@ function LibraryApp() {
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
   }, [allBooks]);
 
+  // Tổng hợp tất cả nhà phát hành đang có trong tủ sách
+  const availablePublishers = useMemo(() => {
+    const map = new Map();
+    for (const book of allBooks) {
+      const cleaned = (book.publisher || '').trim();
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, cleaned);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [allBooks]);
+
   useEffect(() => {
     if (genreFilter && availableGenres.length > 0 && !availableGenres.includes(genreFilter)) {
       setGenreFilter('');
     }
   }, [genreFilter, availableGenres]);
+
+  useEffect(() => {
+    if (
+      publisherFilter &&
+      publisherFilter !== '__none__' &&
+      availablePublishers.length > 0 &&
+      !availablePublishers.some((p) => p.toLowerCase() === publisherFilter.toLowerCase())
+    ) {
+      setPublisherFilter('');
+    }
+  }, [publisherFilter, availablePublishers]);
 
   // Lọc và sắp xếp danh sách sách tức thì trên client
   const filteredBooks = useMemo(() => {
@@ -171,10 +201,20 @@ function LibraryApp() {
         if (!hasGenre) return false;
       }
 
+      if (publisherFilter) {
+        const bookPub = (book.publisher || '').trim();
+        if (publisherFilter === '__none__') {
+          if (bookPub !== '') return false;
+        } else if (bookPub.toLowerCase() !== publisherFilter.toLowerCase()) {
+          return false;
+        }
+      }
+
       if (keyword) {
         const matchTitle = book.title.toLowerCase().includes(keyword);
         const matchAuthor = book.author.toLowerCase().includes(keyword);
-        if (!matchTitle && !matchAuthor) return false;
+        const matchPublisher = (book.publisher || '').toLowerCase().includes(keyword);
+        if (!matchTitle && !matchAuthor && !matchPublisher) return false;
       }
 
       return true;
@@ -199,9 +239,16 @@ function LibraryApp() {
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
     });
-  }, [allBooks, searchQuery, statusFilter, genreFilter, sortBy]);
+  }, [allBooks, searchQuery, statusFilter, genreFilter, publisherFilter, sortBy]);
 
-  const hasActiveFilters = Boolean(searchQuery.trim() || genreFilter || statusFilter !== 'all');
+  // Tổng số tiền riêng của nhóm sách đang lọc
+  const filteredTotalPrice = useMemo(() => {
+    return filteredBooks.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+  }, [filteredBooks]);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || genreFilter || publisherFilter || statusFilter !== 'all'
+  );
 
   const handleSignIn = async () => {
     setIsSigningIn(true);
@@ -228,6 +275,7 @@ function LibraryApp() {
   const handleResetFilters = () => {
     setSearchQuery('');
     setGenreFilter('');
+    setPublisherFilter('');
     setStatusFilter('all');
   };
 
@@ -333,12 +381,23 @@ function LibraryApp() {
           onSelectStatus={setStatusFilter}
         />
 
+        {!isLoading && !loadError && allBooks.length > 0 && (
+          <PublisherChart
+            books={allBooks}
+            activePublisher={publisherFilter}
+            onSelectPublisher={setPublisherFilter}
+          />
+        )}
+
         <FilterToolbar
           statusFilter={statusFilter}
           onStatusChange={setStatusFilter}
           genreFilter={genreFilter}
           onGenreChange={setGenreFilter}
           availableGenres={availableGenres}
+          publisherFilter={publisherFilter}
+          onPublisherChange={setPublisherFilter}
+          availablePublishers={availablePublishers}
           sortBy={sortBy}
           onSortChange={setSortBy}
           viewMode={viewMode}
@@ -349,7 +408,16 @@ function LibraryApp() {
           <div className="results-meta">
             <span className="tabular-nums">
               Hiển thị <strong>{filteredBooks.length}</strong> quyển sách
-              {hasActiveFilters ? ' theo bộ lọc hiện tại' : ''}
+              {hasActiveFilters ? (
+                <>
+                  {' '}
+                  theo bộ lọc (tổng{' '}
+                  <strong>
+                    {new Intl.NumberFormat('vi-VN').format(filteredTotalPrice)} ₫
+                  </strong>
+                  )
+                </>
+              ) : null}
             </span>
             {hasActiveFilters && (
               <button
@@ -405,7 +473,7 @@ function LibraryApp() {
             </h2>
             <p className="empty-state-desc">
               {hasActiveFilters
-                ? 'Hãy thử đổi từ khóa tìm kiếm, thể loại hoặc trạng thái đọc khác.'
+                ? 'Hãy thử đổi từ khóa tìm kiếm, thể loại, nhà phát hành hoặc trạng thái đọc khác.'
                 : 'Hãy thêm quyển sách đầu tiên hoặc nạp nhanh bộ sách mẫu để bắt đầu.'}
             </p>
             {hasActiveFilters ? (
@@ -465,6 +533,7 @@ function LibraryApp() {
       <BookFormModal
         isOpen={formModal.open}
         initialBook={formModal.book}
+        availablePublishers={availablePublishers}
         isSaving={isSaving}
         onClose={() => setFormModal({ open: false, book: null })}
         onSubmit={handleSaveBook}

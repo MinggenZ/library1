@@ -30,7 +30,9 @@ export default function BookListRow({ book, onViewDetail, onEdit, onDelete }) {
       <button type="button" className="list-info-btn" onClick={() => onViewDetail(book)}>
         <h2 className="list-title">{book.title}</h2>
         <div className="list-author">
-          {book.author} · <span className={`status-${book.status}`}>{STATUS_LABELS[book.status]}</span>
+          {book.author}
+          {book.publisher ? ` · ${book.publisher}` : ''} ·{' '}
+          <span className={`status-${book.status}`}>{STATUS_LABELS[book.status]}</span>
         </div>
       </button>
 

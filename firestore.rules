@@ -43,11 +43,11 @@ service cloud.firestore {
     // Kiểm tra toàn bộ cấu trúc và giới hạn độ dài của thực thể Book (đồng bộ với firebase-blueprint.json)
     function isValidBook(data) {
       return data.keys().hasAll([
-          'ownerId', 'title', 'author', 'genres', 'coverUrl',
+          'ownerId', 'title', 'author', 'publisher', 'genres', 'coverUrl',
           'status', 'rating', 'notes', 'price', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'ownerId', 'title', 'author', 'genres', 'coverUrl',
+          'ownerId', 'title', 'author', 'publisher', 'genres', 'coverUrl',
           'status', 'rating', 'notes', 'price', 'createdAt', 'updatedAt'
         ]) &&
         data.ownerId is string &&
@@ -60,6 +60,8 @@ service cloud.firestore {
         data.author is string &&
         data.author.size() >= 1 &&
         data.author.size() <= 150 &&
+        data.publisher is string &&
+        data.publisher.size() <= 150 &&
         data.genres is list &&
         data.genres.size() <= 15 &&
         (
@@ -104,7 +106,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'author', 'genres', 'coverUrl', 'status',
+          'title', 'author', 'publisher', 'genres', 'coverUrl', 'status',
           'rating', 'notes', 'price', 'updatedAt'
         ]);
 

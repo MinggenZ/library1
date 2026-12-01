@@ -83,7 +83,14 @@ export default function BookDetailModal({ book, onClose, onEdit, onDelete }) {
                   </span>
                 </div>
 
-                <div className="detail-meta-item" style={{ gridColumn: '1 / -1' }}>
+                <div className="detail-meta-item">
+                  <span className="detail-meta-label">Nhà phát hành</span>
+                  <span className="detail-meta-value">
+                    {book.publisher ? book.publisher : 'Chưa cập nhật'}
+                  </span>
+                </div>
+
+                <div className="detail-meta-item">
                   <span className="detail-meta-label">Thể loại</span>
                   <span className="detail-meta-value">{genresDisplay}</span>
                 </div>

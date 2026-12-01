@@ -22,6 +22,7 @@ const BOOKS_COLLECTION = 'books';
 function sanitizeBookPayload(payload) {
   const title = String(payload.title || '').trim().slice(0, 200);
   const author = String(payload.author || '').trim().slice(0, 150);
+  const publisher = String(payload.publisher || '').trim().replace(/\s+/g, ' ').slice(0, 150);
 
   const rawGenres = Array.isArray(payload.genres) ? payload.genres : [];
   const seen = new Set();
@@ -66,6 +67,7 @@ function sanitizeBookPayload(payload) {
   return {
     title,
     author,
+    publisher,
     genres,
     coverUrl,
     status,
@@ -103,6 +105,7 @@ export function subscribeBooks(userId, onData, onError) {
           ownerId: data.ownerId,
           title: data.title || '',
           author: data.author || '',
+          publisher: data.publisher || '',
           genres: Array.isArray(data.genres) ? data.genres : [],
           coverUrl: data.coverUrl || '',
           status: data.status || 'chua_doc',
@@ -133,6 +136,7 @@ export async function seedSampleBooks(userId) {
     {
       title: 'Dế Mèn Phiêu Lưu Ký',
       author: 'Tô Hoài',
+      publisher: 'NXB Kim Đồng',
       genres: ['Văn học Việt Nam', 'Thiếu nhi', 'Phiêu lưu'],
       coverUrl: '/src/assets/images/cover_de_men_1796046761430.jpg',
       status: 'da_doc',
@@ -144,6 +148,7 @@ export async function seedSampleBooks(userId) {
     {
       title: 'Nhà Giả Kim',
       author: 'Paulo Coelho',
+      publisher: 'Nhã Nam',
       genres: ['Tiểu thuyết', 'Triết lý'],
       coverUrl: '/src/assets/images/cover_nha_gia_kim_1796046761551.jpg',
       status: 'da_doc',
@@ -155,6 +160,7 @@ export async function seedSampleBooks(userId) {
     {
       title: 'Tuổi Trẻ Đáng Giá Bao Nhiêu',
       author: 'Rosie Nguyễn',
+      publisher: 'Nhã Nam',
       genres: ['Kỹ năng sống', 'Tản văn'],
       coverUrl: '/src/assets/images/cover_tuoi_tre_1796046761891.jpg',
       status: 'dang_doc',
@@ -166,6 +172,7 @@ export async function seedSampleBooks(userId) {
     {
       title: 'Rừng Na Uy',
       author: 'Haruki Murakami',
+      publisher: 'Nhã Nam',
       genres: ['Tiểu thuyết', 'Văn học Nhật Bản'],
       coverUrl: '/src/assets/images/cover_rung_na_uy_1796046763618.jpg',
       status: 'chua_doc',

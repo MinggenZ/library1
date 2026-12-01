@@ -2,7 +2,7 @@ import { LayoutGrid, List } from 'lucide-react';
 import { SORT_OPTIONS, STATUS_OPTIONS } from '../utils/bookHelpers.js';
 
 /**
- * Thanh lọc theo trạng thái đọc, thể loại, sắp xếp và chuyển đổi chế độ xem Lưới / Danh sách.
+ * Thanh lọc theo trạng thái đọc, thể loại, nhà phát hành, sắp xếp và chuyển đổi chế độ xem Lưới / Danh sách.
  */
 export default function FilterToolbar({
   statusFilter,
@@ -10,6 +10,9 @@ export default function FilterToolbar({
   genreFilter,
   onGenreChange,
   availableGenres,
+  publisherFilter,
+  onPublisherChange,
+  availablePublishers,
   sortBy,
   onSortChange,
   viewMode,
@@ -52,6 +55,26 @@ export default function FilterToolbar({
                 {genre}
               </option>
             ))}
+          </select>
+        </div>
+
+        <div className="select-group">
+          <label htmlFor="publisher-filter" className="select-label">
+            Nhà phát hành
+          </label>
+          <select
+            id="publisher-filter"
+            className="select-input"
+            value={publisherFilter}
+            onChange={(e) => onPublisherChange(e.target.value)}
+          >
+            <option value="">Tất cả NPH</option>
+            {availablePublishers.map((publisher) => (
+              <option key={publisher} value={publisher}>
+                {publisher}
+              </option>
+            ))}
+            <option value="__none__">Chưa cập nhật NPH</option>
           </select>
         </div>
 
