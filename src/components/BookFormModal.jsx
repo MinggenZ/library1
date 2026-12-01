@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Link2, Star, Trash2, Upload, X } from 'lucide-react';
-import { compressCoverImageFile, validateBookForm } from '../utils/bookHelpers.js';
+import { Crop, ImagePlus, Link2, Star, Trash2, Upload, X } from 'lucide-react';
+import { validateBookForm } from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
+import CoverCropModal from './CoverCropModal.jsx';
 
 const EMPTY_FORM = {
   title: '',
@@ -32,15 +33,28 @@ export default function BookFormModal({
   const [genreInput, setGenreInput] = useState('');
   const [errors, setErrors] = useState({});
   const [isDragging, setIsDragging] = useState(false);
-  const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
+  const [cropTarget, setCropTarget] = useState(null); // { url, revokeOnClose }
 
   const fileInputRef = useRef(null);
   const isEditing = Boolean(initialBook);
 
+  // Giải phóng ObjectURL tạm nếu còn tồn tại khi đóng trình cắt
+  const closeCropModal = () => {
+    setCropTarget((prev) => {
+      if (prev?.revokeOnClose && prev.url) {
+        URL.revokeObjectURL(prev.url);
+      }
+      return null;
+    });
+  };
+
   // Nạp dữ liệu sách khi mở modal ở chế độ sửa, hoặc làm mới khi thêm mới
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      closeCropModal();
+      return;
+    }
     if (initialBook) {
       setForm({
         title: initialBook.title || '',
@@ -59,19 +73,19 @@ export default function BookFormModal({
     setGenreInput('');
     setErrors({});
     setIsDragging(false);
-    setIsProcessingImage(false);
     setShowUrlInput(false);
+    closeCropModal();
   }, [isOpen, initialBook]);
 
-  // Đóng modal khi nhấn phím Escape
+  // Đóng modal khi nhấn phím Escape (trừ khi đang mở trình cắt ảnh phía trên)
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen || cropTarget) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && !isSaving) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSaving, onClose]);
+  }, [isOpen, isSaving, cropTarget, onClose]);
 
   if (!isOpen) return null;
 
@@ -86,30 +100,36 @@ export default function BookFormModal({
     }
   };
 
-  // Xử lý nén ảnh người dùng chọn hoặc kéo thả vào
-  const handleImageFile = async (file) => {
+  // Mở trình xoay và cắt ảnh khi người dùng chọn hoặc kéo thả tệp ảnh
+  const handleImageFile = (file) => {
     if (!file) return;
-    setIsProcessingImage(true);
     setErrors((prev) => {
       const next = { ...prev };
       delete next.coverUrl;
       return next;
     });
 
-    try {
-      const compressedDataUrl = await compressCoverImageFile(file);
-      updateField('coverUrl', compressedDataUrl);
-      setShowUrlInput(false);
-    } catch (err) {
+    if (!file.type || !file.type.startsWith('image/')) {
       setErrors((prev) => ({
         ...prev,
-        coverUrl: err instanceof Error ? err.message : 'Không thể xử lý tệp ảnh này.',
+        coverUrl: 'Vui lòng chọn đúng tệp hình ảnh (JPG, PNG, WebP).',
       }));
-    } finally {
-      setIsProcessingImage(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      return;
+    }
+
+    if (file.type === 'image/svg+xml') {
+      setErrors((prev) => ({
+        ...prev,
+        coverUrl: 'Vui lòng chọn ảnh chụp hoặc ảnh JPG, PNG, WebP thay cho tệp SVG.',
+      }));
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    setCropTarget({ url: objectUrl, revokeOnClose: true });
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
@@ -447,18 +467,26 @@ export default function BookFormModal({
                       />
                     </div>
                     <div className="cover-preview-info">
-                      <div className="cover-preview-title">
-                        {isProcessingImage ? 'Đang xử lý ảnh...' : 'Đã chọn ảnh bìa'}
-                      </div>
+                      <div className="cover-preview-title">Đã chọn ảnh bìa</div>
                       <p className="cover-preview-hint">
-                        Bạn có thể kéo thả ảnh mới vào khung này hoặc chọn ảnh khác từ thiết bị.
+                        Bạn có thể xoay/cắt lại ảnh hiện tại, kéo thả ảnh mới hoặc chọn ảnh khác từ
+                        thiết bị.
                       </p>
                       <div className="cover-preview-actions">
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
+                          onClick={() =>
+                            setCropTarget({ url: form.coverUrl, revokeOnClose: false })
+                          }
+                        >
+                          <Crop size={14} aria-hidden="true" />
+                          <span>Xoay / Cắt</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
                           onClick={() => fileInputRef.current?.click()}
-                          disabled={isProcessingImage}
                         >
                           <Upload size={14} aria-hidden="true" />
                           <span>Đổi ảnh</span>
@@ -467,7 +495,6 @@ export default function BookFormModal({
                           type="button"
                           className="btn btn-ghost btn-sm"
                           onClick={() => updateField('coverUrl', '')}
-                          disabled={isProcessingImage}
                         >
                           <Trash2 size={14} aria-hidden="true" />
                           <span>Xóa ảnh</span>
@@ -488,18 +515,15 @@ export default function BookFormModal({
                     }}
                     onDragLeave={() => setIsDragging(false)}
                     onDrop={handleDrop}
-                    disabled={isProcessingImage}
                   >
                     <span className="cover-dropzone-icon" aria-hidden="true">
                       <ImagePlus size={22} />
                     </span>
                     <span className="cover-dropzone-text">
-                      {isProcessingImage
-                        ? 'Đang tối ưu kích thước ảnh...'
-                        : 'Kéo thả ảnh bìa vào đây hoặc bấm để chọn ảnh'}
+                      Kéo thả ảnh bìa vào đây hoặc bấm để chọn ảnh
                     </span>
                     <span className="cover-dropzone-sub">
-                      Hỗ trợ JPG, PNG, WebP (tự động thu gọn nhẹ để đồng bộ nhanh)
+                      Hỗ trợ JPG, PNG, WebP · Có công cụ xoay và cắt khung bìa trực tiếp
                     </span>
                   </button>
                 )}
@@ -541,14 +565,14 @@ export default function BookFormModal({
               type="button"
               className="btn btn-secondary"
               onClick={onClose}
-              disabled={isSaving || isProcessingImage}
+              disabled={isSaving}
             >
               Hủy bỏ
             </button>
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={isSaving || isProcessingImage}
+              disabled={isSaving}
             >
               {isSaving
                 ? 'Đang lưu...'
@@ -559,6 +583,17 @@ export default function BookFormModal({
           </div>
         </form>
       </div>
+
+      <CoverCropModal
+        isOpen={Boolean(cropTarget)}
+        sourceUrl={cropTarget?.url || ''}
+        onCancel={closeCropModal}
+        onApply={(croppedDataUrl) => {
+          updateField('coverUrl', croppedDataUrl);
+          setShowUrlInput(false);
+          closeCropModal();
+        }}
+      />
     </div>
   );
 }

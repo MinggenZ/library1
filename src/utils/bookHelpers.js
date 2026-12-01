@@ -150,6 +150,66 @@ export function compressCoverImageFile(file) {
 }
 
 /**
+ * Kết xuất vùng ảnh đã xoay, thu phóng và căn chỉnh vào Canvas rồi nén thành JPEG dưới 150KB.
+ */
+export function exportCroppedCoverCanvas(
+  img,
+  { boxWidth, boxHeight, rotation = 0, zoom = 1, panX = 0, panY = 0, aspectRatio = 3 / 4 }
+) {
+  const natW = img.naturalWidth || img.width;
+  const natH = img.naturalHeight || img.height;
+  if (!natW || !natH || !boxWidth || !boxHeight) {
+    throw new Error('Không thể đọc kích thước ảnh để cắt.');
+  }
+
+  const normalizedRot = ((rotation % 360) + 360) % 360;
+  const rotW = normalizedRot % 180 === 0 ? natW : natH;
+  const rotH = normalizedRot % 180 === 0 ? natH : natW;
+
+  const baseScale = Math.max(boxWidth / rotW, boxHeight / rotH);
+  const effectiveScale = baseScale * zoom;
+
+  const outWidth = aspectRatio > 1 ? 440 : 380;
+  const outHeight = Math.round(outWidth / aspectRatio);
+  const outFactor = outWidth / boxWidth;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outWidth;
+  canvas.height = outHeight;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Trình duyệt không hỗ trợ xử lý ảnh.');
+  }
+
+  // Phủ nền trắng trước khi vẽ để ảnh PNG nền trong suốt không bị nền đen
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, outWidth, outHeight);
+
+  ctx.save();
+  ctx.translate(outWidth / 2 + panX * outFactor, outHeight / 2 + panY * outFactor);
+  ctx.rotate((normalizedRot * Math.PI) / 180);
+  const drawScale = effectiveScale * outFactor;
+  ctx.scale(drawScale, drawScale);
+  ctx.drawImage(img, -natW / 2, -natH / 2, natW, natH);
+  ctx.restore();
+
+  let quality = 0.84;
+  let dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+  while (dataUrl.length > 130000 && quality > 0.45) {
+    quality -= 0.1;
+    dataUrl = canvas.toDataURL('image/jpeg', quality);
+  }
+
+  if (dataUrl.length > MAX_COVER_URL_LENGTH) {
+    throw new Error('Ảnh sau khi cắt vẫn quá lớn, vui lòng thử khung nhỏ hơn.');
+  }
+
+  return dataUrl;
+}
+
+/**
  * Kiểm tra dữ liệu biểu mẫu thêm/sửa sách trước khi gửi lên Firestore.
  */
 export function validateBookForm(form) {
