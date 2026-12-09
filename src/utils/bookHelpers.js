@@ -46,6 +46,8 @@ export const SORT_OPTIONS = [
   { value: 'title_desc', label: 'Tên sách (Z → A)' },
   { value: 'rating_desc', label: 'Đánh giá cao nhất' },
   { value: 'rating_asc', label: 'Đánh giá thấp nhất' },
+  { value: 'printYear_desc', label: 'Năm in mới nhất' },
+  { value: 'printYear_asc', label: 'Năm in cũ nhất' },
 ];
 
 /**
@@ -71,6 +73,83 @@ export function formatDateVN(isoString) {
     month: '2-digit',
     year: 'numeric',
   }).format(date);
+}
+
+/**
+ * Định dạng tổng thời gian đọc (phút) sang tiếng Việt dễ đọc (ví dụ: 95 -> "1 giờ 35 phút").
+ */
+export function formatReadingDuration(totalMinutes) {
+  if (totalMinutes === null || totalMinutes === undefined || totalMinutes === '') return '';
+  const mins = Math.trunc(Number(totalMinutes));
+  if (!Number.isFinite(mins) || mins < 0) return '';
+  if (mins === 0) return '0 phút';
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (hours === 0) return `${rem} phút`;
+  if (rem === 0) return `${hours} giờ`;
+  return `${hours} giờ ${rem} phút`;
+}
+
+/**
+ * Định dạng rút gọn thời gian đọc cho thẻ sách (ví dụ: 95 -> "1g 35p").
+ */
+export function formatReadingDurationShort(totalMinutes) {
+  if (totalMinutes === null || totalMinutes === undefined || totalMinutes === '') return '';
+  const mins = Math.trunc(Number(totalMinutes));
+  if (!Number.isFinite(mins) || mins < 0) return '';
+  if (mins === 0) return '0p';
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (hours === 0) return `${rem}p`;
+  if (rem === 0) return `${hours}g`;
+  return `${hours}g ${rem}p`;
+}
+
+/**
+ * Tổng hợp tiến độ đọc (trang & thời gian) của một quyển sách.
+ */
+export function getReadingProgressSummary(book) {
+  const currentPage =
+    typeof book?.currentPage === 'number' && Number.isFinite(book.currentPage)
+      ? book.currentPage
+      : null;
+  const totalPages =
+    typeof book?.totalPages === 'number' && Number.isFinite(book.totalPages) && book.totalPages > 0
+      ? book.totalPages
+      : null;
+  const readingMinutes =
+    typeof book?.readingMinutes === 'number' && Number.isFinite(book.readingMinutes)
+      ? book.readingMinutes
+      : null;
+
+  let percent = null;
+  if (currentPage !== null && totalPages) {
+    percent = Math.min(100, Math.max(0, Math.round((currentPage / totalPages) * 100)));
+  }
+
+  let pageLabel = '';
+  if (currentPage !== null && totalPages) {
+    pageLabel = `Trang ${currentPage}/${totalPages}`;
+  } else if (currentPage !== null) {
+    pageLabel = `Trang ${currentPage}`;
+  } else if (totalPages) {
+    pageLabel = `${totalPages} trang`;
+  }
+
+  const durationLabel = formatReadingDuration(readingMinutes);
+  const shortDurationLabel = formatReadingDurationShort(readingMinutes);
+  const hasAny = currentPage !== null || totalPages !== null || readingMinutes !== null;
+
+  return {
+    hasAny,
+    currentPage,
+    totalPages,
+    percent,
+    readingMinutes,
+    pageLabel,
+    durationLabel,
+    shortDurationLabel,
+  };
 }
 
 /**
@@ -254,6 +333,13 @@ export function validateBookForm(form) {
     errors.publisher = 'Tên nhà phát hành không được vượt quá 150 ký tự.';
   }
 
+  if (form.printYear !== '' && form.printYear !== null && form.printYear !== undefined) {
+    const yearNum = Number(form.printYear);
+    if (!Number.isFinite(yearNum) || !Number.isInteger(yearNum) || yearNum < 1000 || yearNum > 2100) {
+      errors.printYear = 'Năm in phải là số nguyên từ 1000 đến 2100.';
+    }
+  }
+
   if (!['chua_doc', 'dang_doc', 'da_doc'].includes(form.status)) {
     errors.status = 'Vui lòng chọn trạng thái đọc hợp lệ.';
   }
@@ -287,6 +373,37 @@ export function validateBookForm(form) {
 
   if ((form.notes || '').length > 2000) {
     errors.notes = 'Ghi chú không được vượt quá 2000 ký tự.';
+  }
+
+  let validCurrentPage = null;
+  if (form.currentPage !== '' && form.currentPage !== null && form.currentPage !== undefined) {
+    const pageNum = Number(form.currentPage);
+    if (!Number.isFinite(pageNum) || !Number.isInteger(pageNum) || pageNum < 0 || pageNum > 100000) {
+      errors.currentPage = 'Trang đang đọc phải là số nguyên từ 0 đến 100.000.';
+    } else {
+      validCurrentPage = pageNum;
+    }
+  }
+
+  let validTotalPages = null;
+  if (form.totalPages !== '' && form.totalPages !== null && form.totalPages !== undefined) {
+    const totalNum = Number(form.totalPages);
+    if (!Number.isFinite(totalNum) || !Number.isInteger(totalNum) || totalNum < 1 || totalNum > 100000) {
+      errors.totalPages = 'Tổng số trang phải là số nguyên từ 1 đến 100.000.';
+    } else {
+      validTotalPages = totalNum;
+    }
+  }
+
+  if (validCurrentPage !== null && validTotalPages !== null && validCurrentPage > validTotalPages) {
+    errors.currentPage = 'Trang đang đọc không được vượt quá tổng số trang.';
+  }
+
+  if (form.readingMinutes !== '' && form.readingMinutes !== null && form.readingMinutes !== undefined) {
+    const minsNum = Number(form.readingMinutes);
+    if (!Number.isFinite(minsNum) || !Number.isInteger(minsNum) || minsNum < 0 || minsNum > 1000000) {
+      errors.readingMinutes = 'Thời gian đọc phải là số nguyên không âm.';
+    }
   }
 
   return errors;

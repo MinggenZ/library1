@@ -1,13 +1,61 @@
-import { useEffect } from 'react';
-import { Award, Pencil, Trash2, X } from 'lucide-react';
-import { STATUS_LABELS, formatDateVN, formatVND, isLimitedBook } from '../utils/bookHelpers.js';
+import { useEffect, useState } from 'react';
+import { Award, BookOpen, Clock, Pause, Pencil, Play, RotateCcw, Trash2, X } from 'lucide-react';
+import {
+  STATUS_LABELS,
+  formatDateVN,
+  formatVND,
+  getReadingProgressSummary,
+  isLimitedBook,
+} from '../utils/bookHelpers.js';
+import { formatAudioTime } from '../utils/musicPlayerUtils.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
 /**
  * Hộp thoại xem đầy đủ thông tin chi tiết của một quyển sách.
+ * Tích hợp hiển thị tiến độ đọc (trang hiện tại, thời gian đã đọc) và bộ bấm giờ/cập nhật nhanh.
  */
-export default function BookDetailModal({ book, canEdit = true, onClose, onEdit, onDelete }) {
+export default function BookDetailModal({
+  book,
+  canEdit = true,
+  onClose,
+  onEdit,
+  onDelete,
+  onUpdateProgress,
+}) {
+  const [pageInput, setPageInput] = useState('');
+  const [totalPageInput, setTotalPageInput] = useState('');
+  const [extraMinutesInput, setExtraMinutesInput] = useState('');
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [progressError, setProgressError] = useState('');
+  const [isSavingProgress, setIsSavingProgress] = useState(false);
+
+  // Đồng bộ form cập nhật nhanh mỗi khi mở quyển sách khác
+  useEffect(() => {
+    if (!book) return;
+    setPageInput(
+      book.currentPage !== null && book.currentPage !== undefined ? String(book.currentPage) : ''
+    );
+    setTotalPageInput(
+      book.totalPages !== null && book.totalPages !== undefined ? String(book.totalPages) : ''
+    );
+    setExtraMinutesInput('');
+    setTimerRunning(false);
+    setElapsedSeconds(0);
+    setProgressError('');
+    setIsSavingProgress(false);
+  }, [book?.id, book?.currentPage, book?.totalPages]);
+
+  // Bộ đếm giây khi người dùng bấm giờ đọc ngay trên ứng dụng
+  useEffect(() => {
+    if (!timerRunning || !book) return undefined;
+    const intervalId = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [timerRunning, book]);
+
   useEffect(() => {
     if (!book) return undefined;
     const handleKeyDown = (event) => {
@@ -21,6 +69,72 @@ export default function BookDetailModal({ book, canEdit = true, onClose, onEdit,
 
   const isLimited = isLimitedBook(book);
   const genresDisplay = book.genres?.length ? book.genres.join(' · ') : 'Chưa gắn thể loại';
+  const progress = getReadingProgressSummary(book);
+
+  const timerMinutesReady = elapsedSeconds >= 30 ? Math.max(1, Math.round(elapsedSeconds / 60)) : 0;
+
+  const handleSaveQuickProgress = async (addedPresetMinutes = 0) => {
+    if (!onUpdateProgress || isSavingProgress) return;
+    setProgressError('');
+
+    let nextCurrentPage = null;
+    if (pageInput.trim() !== '') {
+      const parsed = Number(pageInput);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100000) {
+        setProgressError('Trang đang đọc phải là số nguyên từ 0 đến 100.000.');
+        return;
+      }
+      nextCurrentPage = parsed;
+    }
+
+    let nextTotalPages = null;
+    if (totalPageInput.trim() !== '') {
+      const parsed = Number(totalPageInput);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100000) {
+        setProgressError('Tổng số trang phải là số nguyên từ 1 đến 100.000.');
+        return;
+      }
+      nextTotalPages = parsed;
+    }
+
+    if (nextCurrentPage !== null && nextTotalPages !== null && nextCurrentPage > nextTotalPages) {
+      setProgressError('Trang đang đọc không được lớn hơn tổng số trang.');
+      return;
+    }
+
+    let manualAdd = 0;
+    if (extraMinutesInput.trim() !== '') {
+      const parsedAdd = Number(extraMinutesInput);
+      if (!Number.isInteger(parsedAdd) || parsedAdd < 0 || parsedAdd > 10000) {
+        setProgressError('Số phút cộng thêm phải là số nguyên không âm.');
+        return;
+      }
+      manualAdd = parsedAdd;
+    }
+
+    const totalAdded = addedPresetMinutes + manualAdd + timerMinutesReady;
+    const baseMinutes = typeof book.readingMinutes === 'number' ? book.readingMinutes : 0;
+    const nextReadingMinutes =
+      totalAdded > 0
+        ? Math.min(1000000, baseMinutes + totalAdded)
+        : book.readingMinutes ?? null;
+
+    setIsSavingProgress(true);
+    try {
+      await onUpdateProgress(book, {
+        currentPage: nextCurrentPage,
+        totalPages: nextTotalPages,
+        readingMinutes: nextReadingMinutes,
+      });
+      setExtraMinutesInput('');
+      if (timerMinutesReady > 0 || timerRunning) {
+        setTimerRunning(false);
+        setElapsedSeconds(0);
+      }
+    } finally {
+      setIsSavingProgress(false);
+    }
+  };
 
   return (
     <div
@@ -104,9 +218,166 @@ export default function BookDetailModal({ book, canEdit = true, onClose, onEdit,
                 </div>
 
                 <div className="detail-meta-item">
+                  <span className="detail-meta-label">Năm in</span>
+                  <span className="detail-meta-value tabular-nums">
+                    {book.printYear ? book.printYear : 'Chưa cập nhật'}
+                  </span>
+                </div>
+
+                <div className="detail-meta-item detail-meta-item--full">
                   <span className="detail-meta-label">Thể loại</span>
                   <span className="detail-meta-value">{genresDisplay}</span>
                 </div>
+              </div>
+
+              {/* Khối Tiến độ đọc & Bấm giờ */}
+              <div className="detail-progress-card">
+                <div className="detail-progress-header">
+                  <span className="detail-progress-title">
+                    <BookOpen size={15} aria-hidden="true" />
+                    <span>Tiến độ đọc</span>
+                  </span>
+                  {progress.percent !== null && (
+                    <span className="detail-progress-percent tabular-nums">
+                      {progress.percent}% hoàn thành
+                    </span>
+                  )}
+                </div>
+
+                <div className="detail-progress-stats tabular-nums">
+                  <span>
+                    Trang:{' '}
+                    <strong>{progress.pageLabel || 'Chưa cập nhật'}</strong>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    Thời gian đọc:{' '}
+                    <strong>{progress.durationLabel || 'Chưa ghi nhận'}</strong>
+                  </span>
+                </div>
+
+                {progress.percent !== null && (
+                  <div className="reading-progress-track reading-progress-track--lg" aria-hidden="true">
+                    <div
+                      className="reading-progress-fill"
+                      style={{ width: `${progress.percent}%` }}
+                    />
+                  </div>
+                )}
+
+                {canEdit && onUpdateProgress && (
+                  <div className="detail-progress-editor">
+                    <div className="detail-timer-row">
+                      <span className="detail-timer-clock tabular-nums">
+                        <Clock size={14} aria-hidden="true" />
+                        <span>{formatAudioTime(elapsedSeconds)}</span>
+                      </span>
+
+                      <div className="detail-timer-actions">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setTimerRunning((prev) => !prev)}
+                          disabled={isSavingProgress}
+                        >
+                          {timerRunning ? (
+                            <>
+                              <Pause size={14} aria-hidden="true" />
+                              <span>Tạm dừng</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play size={14} aria-hidden="true" />
+                              <span>{elapsedSeconds > 0 ? 'Tiếp tục' : 'Bấm giờ đọc'}</span>
+                            </>
+                          )}
+                        </button>
+
+                        {elapsedSeconds > 0 && (
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={() => {
+                              setTimerRunning(false);
+                              setElapsedSeconds(0);
+                            }}
+                            title="Đặt lại bộ đếm giờ"
+                            aria-label="Đặt lại bộ đếm giờ"
+                          >
+                            <RotateCcw size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="detail-quick-inputs">
+                      <label className="detail-quick-field">
+                        <span>Trang hiện tại</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100000"
+                          className="form-input form-input--compact tabular-nums"
+                          placeholder="0"
+                          value={pageInput}
+                          onChange={(e) => {
+                            setPageInput(e.target.value);
+                            if (progressError) setProgressError('');
+                          }}
+                        />
+                      </label>
+
+                      <label className="detail-quick-field">
+                        <span>Tổng trang</span>
+                        <input
+                          type="number"
+                          min="1"
+                          max="100000"
+                          className="form-input form-input--compact tabular-nums"
+                          placeholder="320"
+                          value={totalPageInput}
+                          onChange={(e) => {
+                            setTotalPageInput(e.target.value);
+                            if (progressError) setProgressError('');
+                          }}
+                        />
+                      </label>
+
+                      <label className="detail-quick-field">
+                        <span>Cộng thêm (phút)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max="10000"
+                          className="form-input form-input--compact tabular-nums"
+                          placeholder={timerMinutesReady > 0 ? `+${timerMinutesReady}` : '0'}
+                          value={extraMinutesInput}
+                          onChange={(e) => {
+                            setExtraMinutesInput(e.target.value);
+                            if (progressError) setProgressError('');
+                          }}
+                        />
+                      </label>
+
+                      <div className="detail-quick-save">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleSaveQuickProgress(0)}
+                          disabled={isSavingProgress}
+                        >
+                          {isSavingProgress
+                            ? 'Đang lưu...'
+                            : timerMinutesReady > 0
+                              ? `Lưu (+${timerMinutesReady}p)`
+                              : 'Lưu tiến độ'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {progressError && <div className="form-error">{progressError}</div>}
+                  </div>
+                )}
               </div>
 
               <div>

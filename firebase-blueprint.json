@@ -28,6 +28,10 @@
           "description": "Tên nhà phát hành (tùy chọn).",
           "maxLength": 150
         },
+        "printYear": {
+          "type": "number",
+          "description": "Năm in / tái bản của sách (1000 - 2100 hoặc null)."
+        },
         "genres": {
           "type": "array",
           "description": "Danh sách nhiều thể loại tự do của sách (tối đa 15)."
@@ -55,6 +59,18 @@
           "type": "number",
           "description": "Giá tiền theo bìa tính theo VNĐ (>= 0)."
         },
+        "currentPage": {
+          "type": "number",
+          "description": "Số trang đang đọc hiện tại (0 - 100000 hoặc null)."
+        },
+        "totalPages": {
+          "type": "number",
+          "description": "Tổng số trang của quyển sách (1 - 100000 hoặc null)."
+        },
+        "readingMinutes": {
+          "type": "number",
+          "description": "Tổng thời gian đã đọc tính bằng phút (0 - 1000000 hoặc null)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -71,12 +87,16 @@
         "title",
         "author",
         "publisher",
+        "printYear",
         "genres",
         "coverUrl",
         "status",
         "rating",
         "notes",
         "price",
+        "currentPage",
+        "totalPages",
+        "readingMinutes",
         "createdAt",
         "updatedAt"
       ]

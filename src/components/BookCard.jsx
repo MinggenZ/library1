@@ -1,5 +1,10 @@
 import { Award, Bookmark, BookOpenCheck, Clock, Pencil, Trash2 } from 'lucide-react';
-import { STATUS_LABELS, formatVND, isLimitedBook } from '../utils/bookHelpers.js';
+import {
+  STATUS_LABELS,
+  formatVND,
+  getReadingProgressSummary,
+  isLimitedBook,
+} from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
@@ -15,7 +20,23 @@ function StatusIcon({ status }) {
 export default function BookCard({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
   const isLimited = isLimitedBook(book);
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
-  const metaLine = book.publisher ? `${book.publisher} · ${genresText}` : genresText;
+  const metaParts = [];
+  if (book.publisher) metaParts.push(book.publisher);
+  if (book.printYear) metaParts.push(`In ${book.printYear}`);
+  metaParts.push(genresText);
+  const metaLine = metaParts.join(' · ');
+
+  const progress = getReadingProgressSummary(book);
+  const progressParts = [];
+  if (progress.pageLabel) {
+    progressParts.push(
+      progress.percent !== null ? `${progress.pageLabel} (${progress.percent}%)` : progress.pageLabel
+    );
+  }
+  if (progress.shortDurationLabel) {
+    progressParts.push(progress.shortDurationLabel);
+  }
+  const progressLine = progressParts.join(' · ');
 
   return (
     <article className={`book-card ${isLimited ? 'book-card--limited' : ''}`}>
@@ -53,6 +74,22 @@ export default function BookCard({ book, canEdit = true, onViewDetail, onEdit, o
           </div>
 
           <StarRating rating={book.rating} size={14} />
+
+          {progress.hasAny && (
+            <div className="book-card-progress">
+              <div className="book-card-progress-text tabular-nums" title={progressLine}>
+                {progressLine}
+              </div>
+              {progress.percent !== null && (
+                <div className="reading-progress-track" aria-hidden="true">
+                  <div
+                    className="reading-progress-fill"
+                    style={{ width: `${progress.percent}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </button>
 

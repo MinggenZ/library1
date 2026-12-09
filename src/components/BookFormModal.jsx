@@ -8,11 +8,16 @@ const EMPTY_FORM = {
   title: '',
   author: '',
   publisher: '',
+  printYear: '',
   genres: [],
   coverUrl: '',
   status: 'chua_doc',
   rating: null,
   price: '',
+  currentPage: '',
+  totalPages: '',
+  readHours: '',
+  readMinutes: '',
   notes: '',
 };
 
@@ -56,15 +61,30 @@ export default function BookFormModal({
       return;
     }
     if (initialBook) {
+      const totalMins =
+        typeof initialBook.readingMinutes === 'number' ? initialBook.readingMinutes : null;
+      const hrs = totalMins !== null ? Math.floor(totalMins / 60) : null;
+      const remMins = totalMins !== null ? totalMins % 60 : null;
       setForm({
         title: initialBook.title || '',
         author: initialBook.author || '',
         publisher: initialBook.publisher || '',
+        printYear: initialBook.printYear ? String(initialBook.printYear) : '',
         genres: Array.isArray(initialBook.genres) ? initialBook.genres : [],
         coverUrl: initialBook.coverUrl || '',
         status: initialBook.status || 'chua_doc',
         rating: initialBook.rating ?? null,
         price: initialBook.price ? String(initialBook.price) : '',
+        currentPage:
+          initialBook.currentPage !== null && initialBook.currentPage !== undefined
+            ? String(initialBook.currentPage)
+            : '',
+        totalPages:
+          initialBook.totalPages !== null && initialBook.totalPages !== undefined
+            ? String(initialBook.totalPages)
+            : '',
+        readHours: hrs !== null && hrs > 0 ? String(hrs) : '',
+        readMinutes: totalMins !== null && (remMins > 0 || totalMins === 0) ? String(remMins) : '',
         notes: initialBook.notes || '',
       });
     } else {
@@ -227,15 +247,34 @@ export default function BookFormModal({
       finalGenres = addGenreFromText(genreInput);
     }
 
+    const hasTimeInput = form.readHours !== '' || form.readMinutes !== '';
+    let readingMinutes = null;
+    if (hasTimeInput) {
+      const h = form.readHours === '' ? 0 : Number(form.readHours);
+      const m = form.readMinutes === '' ? 0 : Number(form.readMinutes);
+      if (!Number.isFinite(h) || h < 0 || !Number.isFinite(m) || m < 0) {
+        setErrors((prev) => ({
+          ...prev,
+          readingMinutes: 'Giờ và phút đã đọc phải là số nguyên không âm.',
+        }));
+        return;
+      }
+      readingMinutes = Math.trunc(h) * 60 + Math.trunc(m);
+    }
+
     const payload = {
       title: form.title.trim(),
       author: form.author.trim(),
       publisher: form.publisher.trim(),
+      printYear: form.printYear === '' ? null : Number(form.printYear),
       genres: finalGenres,
       coverUrl: form.coverUrl.trim(),
       status: form.status,
       rating: form.rating,
       price: form.price === '' ? 0 : Number(form.price),
+      currentPage: form.currentPage === '' ? null : Number(form.currentPage),
+      totalPages: form.totalPages === '' ? null : Number(form.totalPages),
+      readingMinutes,
       notes: form.notes.trim(),
     };
 
@@ -455,7 +494,7 @@ export default function BookFormModal({
                 {errors.rating && <span className="form-error">{errors.rating}</span>}
               </div>
 
-              <div className="form-field form-field--full">
+              <div className="form-field">
                 <label htmlFor="book-price" className="form-label">
                   Giá tiền theo bìa (VNĐ)
                 </label>
@@ -470,6 +509,134 @@ export default function BookFormModal({
                   onChange={(e) => updateField('price', e.target.value)}
                 />
                 {errors.price && <span className="form-error">{errors.price}</span>}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="book-print-year" className="form-label">
+                  Năm in
+                </label>
+                <input
+                  id="book-print-year"
+                  type="number"
+                  min="1000"
+                  max="2100"
+                  step="1"
+                  className={`form-input tabular-nums ${errors.printYear ? 'form-input--error' : ''}`}
+                  placeholder="Ví dụ: 2024"
+                  value={form.printYear}
+                  onChange={(e) => updateField('printYear', e.target.value)}
+                />
+                {errors.printYear && <span className="form-error">{errors.printYear}</span>}
+              </div>
+
+              <div className="form-field form-field--full">
+                <div className="progress-form-card">
+                  <div className="progress-form-heading">Tiến độ đọc</div>
+                  <div className="progress-form-grid">
+                    <div className="form-field">
+                      <label htmlFor="book-current-page" className="form-label">
+                        Đã đọc đến trang
+                      </label>
+                      <input
+                        id="book-current-page"
+                        type="number"
+                        min="0"
+                        max="100000"
+                        step="1"
+                        className={`form-input tabular-nums ${
+                          errors.currentPage ? 'form-input--error' : ''
+                        }`}
+                        placeholder="Ví dụ: 120"
+                        value={form.currentPage}
+                        onChange={(e) => updateField('currentPage', e.target.value)}
+                      />
+                      {errors.currentPage && (
+                        <span className="form-error">{errors.currentPage}</span>
+                      )}
+                    </div>
+
+                    <div className="form-field">
+                      <label htmlFor="book-total-pages" className="form-label">
+                        Tổng số trang
+                      </label>
+                      <input
+                        id="book-total-pages"
+                        type="number"
+                        min="1"
+                        max="100000"
+                        step="1"
+                        className={`form-input tabular-nums ${
+                          errors.totalPages ? 'form-input--error' : ''
+                        }`}
+                        placeholder="Ví dụ: 320"
+                        value={form.totalPages}
+                        onChange={(e) => updateField('totalPages', e.target.value)}
+                      />
+                      {errors.totalPages && (
+                        <span className="form-error">{errors.totalPages}</span>
+                      )}
+                    </div>
+
+                    <div className="form-field">
+                      <span className="form-label">Thời gian đã đọc</span>
+                      <div className="duration-split-inputs">
+                        <label className="duration-unit-box">
+                          <input
+                            type="number"
+                            min="0"
+                            max="10000"
+                            step="1"
+                            className={`form-input tabular-nums ${
+                              errors.readingMinutes ? 'form-input--error' : ''
+                            }`}
+                            placeholder="0"
+                            value={form.readHours}
+                            onChange={(e) => {
+                              updateField('readHours', e.target.value);
+                              if (errors.readingMinutes) {
+                                setErrors((prev) => {
+                                  const next = { ...prev };
+                                  delete next.readingMinutes;
+                                  return next;
+                                });
+                              }
+                            }}
+                            aria-label="Số giờ đã đọc"
+                          />
+                          <span>giờ</span>
+                        </label>
+                        <label className="duration-unit-box">
+                          <input
+                            type="number"
+                            min="0"
+                            max="59"
+                            step="1"
+                            className={`form-input tabular-nums ${
+                              errors.readingMinutes ? 'form-input--error' : ''
+                            }`}
+                            placeholder="0"
+                            value={form.readMinutes}
+                            onChange={(e) => {
+                              updateField('readMinutes', e.target.value);
+                              if (errors.readingMinutes) {
+                                setErrors((prev) => {
+                                  const next = { ...prev };
+                                  delete next.readingMinutes;
+                                  return next;
+                                });
+                              }
+                            }}
+                            aria-label="Số phút đã đọc"
+                          />
+                          <span>phút</span>
+                        </label>
+                      </div>
+                      {errors.readingMinutes && (
+                        <span className="form-error">{errors.readingMinutes}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Vùng kéo thả hoặc chọn ảnh bìa từ máy/điện thoại */}

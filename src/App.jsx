@@ -21,6 +21,7 @@ import ConfirmDeleteModal from './components/ConfirmDeleteModal.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import FilterToolbar from './components/FilterToolbar.jsx';
 import HeaderBar from './components/HeaderBar.jsx';
+import MusicPlayerDock from './components/MusicPlayerDock.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import PublisherChart from './components/PublisherChart.jsx';
 import RandomBookModal from './components/RandomBookModal.jsx';
@@ -60,6 +61,8 @@ function LibraryApp() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRandomOpen, setIsRandomOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isMusicOpen, setIsMusicOpen] = useState(false);
+  const [musicStatus, setMusicStatus] = useState({ hasTrack: false, isPlaying: false });
 
   // Trạng thái chia sẻ thư viện kiểu Google Drive
   const [myShares, setMyShares] = useState([]);
@@ -340,7 +343,8 @@ function LibraryApp() {
         const matchTitle = book.title.toLowerCase().includes(keyword);
         const matchAuthor = book.author.toLowerCase().includes(keyword);
         const matchPublisher = (book.publisher || '').toLowerCase().includes(keyword);
-        if (!matchTitle && !matchAuthor && !matchPublisher) return false;
+        const matchYear = book.printYear ? String(book.printYear).includes(keyword) : false;
+        if (!matchTitle && !matchAuthor && !matchPublisher && !matchYear) return false;
       }
 
       return true;
@@ -360,6 +364,16 @@ function LibraryApp() {
           const rA = a.rating ?? 99;
           const rB = b.rating ?? 99;
           return rA - rB;
+        }
+        case 'printYear_desc': {
+          const yA = a.printYear ?? -1;
+          const yB = b.printYear ?? -1;
+          return yB - yA;
+        }
+        case 'printYear_asc': {
+          const yA = a.printYear ?? 9999;
+          const yB = b.printYear ?? 9999;
+          return yA - yB;
         }
         default:
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -462,6 +476,28 @@ function LibraryApp() {
     }
   };
 
+  // Cập nhật nhanh tiến độ đọc (trang hiện tại, tổng số trang, thời gian đọc) ngay trong chi tiết sách
+  const handleUpdateBookProgress = async (book, updates) => {
+    if (!user || !targetOwnerId || !canEdit || !book) return;
+    try {
+      await updateFirestoreBook(targetOwnerId, book.id, {
+        ...book,
+        ...updates,
+      });
+      showToast('Đã cập nhật tiến độ đọc.');
+    } catch (error) {
+      const msg = error?.message?.includes('Quota exceeded')
+        ? 'Đã chạm hạn mức ghi miễn phí trong ngày của Firestore.'
+        : 'Không thể lưu tiến độ đọc lúc này.';
+      showToast(msg, 'error');
+    }
+  };
+
+  const activeDetailBook = useMemo(() => {
+    if (!detailBook) return null;
+    return allBooks.find((item) => item.id === detailBook.id) || detailBook;
+  }, [detailBook, allBooks]);
+
   const handleSeedManually = async () => {
     if (!user || !isOwnLibrary) return;
     try {
@@ -527,6 +563,9 @@ function LibraryApp() {
         onAddClick={handleOpenAddModal}
         onRandomClick={() => setIsRandomOpen(true)}
         canPickRandom={!isLoading && !loadError && allBooks.length > 0}
+        onMusicClick={() => setIsMusicOpen((prev) => !prev)}
+        isMusicOpen={isMusicOpen}
+        isMusicPlaying={musicStatus.isPlaying}
         canEdit={canEdit}
         isOwnLibrary={isOwnLibrary}
         shareCount={myShares.length}
@@ -779,11 +818,12 @@ function LibraryApp() {
       </main>
 
       <BookDetailModal
-        book={detailBook}
+        book={activeDetailBook}
         canEdit={canEdit}
         onClose={() => setDetailBook(null)}
         onEdit={handleOpenEditModal}
         onDelete={handleRequestDelete}
+        onUpdateProgress={handleUpdateBookProgress}
       />
 
       <BookFormModal
@@ -815,6 +855,13 @@ function LibraryApp() {
         user={user}
         shares={myShares}
         onClose={() => setIsShareOpen(false)}
+        onNotify={showToast}
+      />
+
+      <MusicPlayerDock
+        isExpanded={isMusicOpen}
+        onToggleExpand={setIsMusicOpen}
+        onStatusChange={setMusicStatus}
         onNotify={showToast}
       />
 

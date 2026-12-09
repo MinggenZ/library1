@@ -1,0 +1,864 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Headphones,
+  Link2,
+  ListMusic,
+  Music,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  SkipBack,
+  SkipForward,
+  Trash2,
+  Upload,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import {
+  PROVIDER_LABELS,
+  clearAllUploadedAudioBlobs,
+  deleteUploadedAudioBlob,
+  formatAudioTime,
+  getUploadedAudioBlob,
+  loadActiveTrackId,
+  loadSavedPlaylist,
+  parseMusicLink,
+  saveActiveTrackId,
+  savePlaylistMetadata,
+  saveUploadedAudioBlob,
+  stripFileExtension,
+} from '../utils/musicPlayerUtils.js';
+
+/**
+ * Trình phát nhạc tích hợp (hỗ trợ tải tệp nhạc từ máy hoặc dán link YouTube, Spotify, SoundCloud, MP3).
+ * Luôn duy trì phát liên tục kể cả khi thu gọn xuống thanh mini để vừa xem thư viện vừa nghe nhạc.
+ */
+export default function MusicPlayerDock({
+  isExpanded,
+  onToggleExpand,
+  onStatusChange,
+  onNotify,
+}) {
+  const [tracks, setTracks] = useState(() => loadSavedPlaylist());
+  const [activeTrackId, setActiveTrackId] = useState(() => loadActiveTrackId());
+  const [isDismissedMini, setIsDismissedMini] = useState(() => !loadActiveTrackId());
+
+  // Tab thêm nhạc: 'upload' | 'link'
+  const [addMode, setAddMode] = useState('upload');
+  const [linkInput, setLinkInput] = useState('');
+  const [titleInput, setTitleInput] = useState('');
+  const [inputError, setInputError] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+
+  // Trạng thái phát trình nghe Audio HTML5
+  const [audioSrc, setAudioSrc] = useState('');
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(0.85);
+  const [isMuted, setIsMuted] = useState(false);
+  const [repeatMode, setRepeatMode] = useState('all'); // 'none' | 'all' | 'one'
+  const [audioError, setAudioError] = useState('');
+
+  const audioRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const objectUrlRef = useRef('');
+  const pendingAutoPlayRef = useRef(false);
+
+  const activeTrack = useMemo(
+    () => tracks.find((item) => item.id === activeTrackId) || null,
+    [tracks, activeTrackId]
+  );
+
+  // Lưu playlist metadata vào localStorage mỗi khi thay đổi
+  useEffect(() => {
+    savePlaylistMetadata(tracks);
+  }, [tracks]);
+
+  useEffect(() => {
+    saveActiveTrackId(activeTrackId);
+  }, [activeTrackId]);
+
+  // Thông báo trạng thái phát lên HeaderBar
+  useEffect(() => {
+    if (onStatusChange) {
+      const playingEmbed = Boolean(activeTrack && activeTrack.kind === 'embed' && !isDismissedMini);
+      onStatusChange({
+        hasTrack: Boolean(activeTrack),
+        isPlaying: Boolean(activeTrack && (isPlaying || playingEmbed)),
+      });
+    }
+  }, [activeTrack, isPlaying, isDismissedMini, onStatusChange]);
+
+  // Khi người dùng bấm mở khung nhạc thì tự bỏ ẩn mini-bar nếu có bài
+  useEffect(() => {
+    if (isExpanded && activeTrack) {
+      setIsDismissedMini(false);
+    }
+  }, [isExpanded, activeTrack]);
+
+  // Nạp nguồn audio (IndexedDB Blob hoặc URL) khi activeTrack thay đổi
+  useEffect(() => {
+    let cancelled = false;
+
+    const cleanupObjectUrl = () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = '';
+      }
+    };
+
+    setAudioError('');
+    setCurrentTime(0);
+    setDuration(0);
+
+    if (!activeTrack || activeTrack.kind !== 'audio') {
+      cleanupObjectUrl();
+      setAudioSrc('');
+      if (activeTrack?.kind !== 'audio') {
+        setIsPlaying(false);
+      }
+      return undefined;
+    }
+
+    const loadSource = async () => {
+      if (activeTrack.provider === 'file') {
+        try {
+          const blob = await getUploadedAudioBlob(activeTrack.id);
+          if (cancelled) return;
+          if (!blob) {
+            setAudioSrc('');
+            setAudioError('Không tìm thấy tệp nhạc đã lưu trong trình duyệt. Hãy tải lại tệp.');
+            return;
+          }
+          cleanupObjectUrl();
+          const url = URL.createObjectURL(blob);
+          objectUrlRef.current = url;
+          setAudioSrc(url);
+        } catch {
+          if (!cancelled) {
+            setAudioError('Không thể đọc tệp nhạc từ bộ nhớ trình duyệt.');
+          }
+        }
+      } else {
+        cleanupObjectUrl();
+        setAudioSrc(activeTrack.audioUrl || '');
+      }
+    };
+
+    loadSource();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTrack]);
+
+  // Dọn ObjectURL khi unmount hoàn toàn
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = '';
+      }
+    };
+  }, []);
+
+  // Đồng bộ âm lượng và chế độ lặp với phần tử <audio>
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    el.volume = isMuted ? 0 : volume;
+    el.muted = isMuted;
+  }, [volume, isMuted]);
+
+  // Tự động phát khi audioSrc sẵn sàng nếu người dùng vừa chọn/thêm bài
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el || !audioSrc) return;
+    if (pendingAutoPlayRef.current) {
+      pendingAutoPlayRef.current = false;
+      el.play().catch(() => {
+        setIsPlaying(false);
+      });
+    }
+  }, [audioSrc]);
+
+  // Cập nhật MediaSession (nút điều khiển ngoài màn hình khóa điện thoại / bàn phím)
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !activeTrack) return;
+    try {
+      navigator.mediaSession.metadata = new window.MediaMetadata({
+        title: activeTrack.title,
+        artist: PROVIDER_LABELS[activeTrack.provider] || 'Thư viện sách cá nhân',
+        album: 'Nhạc đọc sách',
+      });
+    } catch {
+      // Bỏ qua nếu trình duyệt không hỗ trợ MediaMetadata
+    }
+  }, [activeTrack]);
+
+  const selectTrack = useCallback((track, autoPlay = true) => {
+    setIsDismissedMini(false);
+    setAudioError('');
+    pendingAutoPlayRef.current = autoPlay;
+    setActiveTrackId(track.id);
+    if (track.kind === 'embed') {
+      setIsPlaying(false);
+    }
+  }, []);
+
+  const handleNextTrack = useCallback(
+    (autoPlay = true) => {
+      if (tracks.length === 0) return;
+      const idx = tracks.findIndex((t) => t.id === activeTrackId);
+      const nextIdx = idx >= 0 ? (idx + 1) % tracks.length : 0;
+      selectTrack(tracks[nextIdx], autoPlay);
+    },
+    [tracks, activeTrackId, selectTrack]
+  );
+
+  const handlePrevTrack = useCallback(
+    (autoPlay = true) => {
+      if (tracks.length === 0) return;
+      const el = audioRef.current;
+      if (el && el.currentTime > 4) {
+        el.currentTime = 0;
+        return;
+      }
+      const idx = tracks.findIndex((t) => t.id === activeTrackId);
+      const prevIdx = idx > 0 ? idx - 1 : tracks.length - 1;
+      selectTrack(tracks[prevIdx], autoPlay);
+    },
+    [tracks, activeTrackId, selectTrack]
+  );
+
+  const togglePlayPause = () => {
+    const el = audioRef.current;
+    if (!el || !audioSrc) return;
+    if (el.paused) {
+      el.play().catch(() => {
+        setAudioError('Trình duyệt chặn tự phát hoặc đường dẫn âm thanh không khả dụng.');
+      });
+    } else {
+      el.pause();
+    }
+  };
+
+  const handleAudioEnded = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (repeatMode === 'one') {
+      el.currentTime = 0;
+      el.play().catch(() => {});
+      return;
+    }
+
+    const idx = tracks.findIndex((t) => t.id === activeTrackId);
+    if (idx >= 0 && idx < tracks.length - 1) {
+      selectTrack(tracks[idx + 1], true);
+      return;
+    }
+
+    if (repeatMode === 'all' && tracks.length > 0) {
+      selectTrack(tracks[0], true);
+      return;
+    }
+
+    setIsPlaying(false);
+  };
+
+  const handleCycleRepeat = () => {
+    setRepeatMode((prev) => {
+      if (prev === 'all') return 'one';
+      if (prev === 'one') return 'none';
+      return 'all';
+    });
+  };
+
+  // Xử lý tải lên một hoặc nhiều tệp nhạc từ máy/điện thoại
+  const handleAudioFiles = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    setInputError('');
+
+    const validFiles = files.filter((file) => {
+      const nameLower = (file.name || '').toLowerCase();
+      return (
+        (file.type && file.type.startsWith('audio/')) ||
+        /\.(mp3|wav|m4a|aac|ogg|flac|opus|webm)$/i.test(nameLower)
+      );
+    });
+
+    if (validFiles.length === 0) {
+      setInputError('Vui lòng chọn tệp âm thanh hợp lệ (.mp3, .m4a, .wav, .ogg, .flac).');
+      return;
+    }
+
+    setIsImporting(true);
+    try {
+      const addedTracks = [];
+      for (const file of validFiles) {
+        const trackId = `trk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        await saveUploadedAudioBlob(trackId, file);
+        addedTracks.push({
+          id: trackId,
+          kind: 'audio',
+          provider: 'file',
+          title: stripFileExtension(file.name) || 'Bản nhạc tải lên',
+          fileName: file.name,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      setTracks((prev) => [...prev, ...addedTracks]);
+      selectTrack(addedTracks[0], true);
+      if (onNotify) {
+        onNotify(
+          addedTracks.length > 1
+            ? `Đã thêm ${addedTracks.length} bản nhạc vào trình phát.`
+            : `Đã thêm bài "${addedTracks[0].title}".`
+        );
+      }
+    } catch (err) {
+      setInputError(
+        err instanceof Error ? err.message : 'Không thể lưu tệp nhạc lên trình duyệt.'
+      );
+    } finally {
+      setIsImporting(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  // Xử lý dán link nhạc
+  const handleAddLink = (event) => {
+    event.preventDefault();
+    setInputError('');
+    try {
+      const parsed = parseMusicLink(linkInput, titleInput);
+      const newTrack = {
+        id: `trk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ...parsed,
+        createdAt: new Date().toISOString(),
+      };
+      setTracks((prev) => [...prev, newTrack]);
+      setLinkInput('');
+      setTitleInput('');
+      selectTrack(newTrack, true);
+      if (onNotify) {
+        onNotify(`Đã thêm "${newTrack.title}" vào danh sách nghe nhạc.`);
+      }
+    } catch (err) {
+      setInputError(err instanceof Error ? err.message : 'Không thể thêm đường dẫn nhạc này.');
+    }
+  };
+
+  const handleRemoveTrack = async (track) => {
+    if (track.provider === 'file') {
+      await deleteUploadedAudioBlob(track.id);
+    }
+    const nextTracks = tracks.filter((item) => item.id !== track.id);
+    setTracks(nextTracks);
+
+    if (activeTrackId === track.id) {
+      if (nextTracks.length > 0) {
+        selectTrack(nextTracks[0], false);
+      } else {
+        setActiveTrackId('');
+        setIsPlaying(false);
+        setAudioSrc('');
+      }
+    }
+  };
+
+  const handleClearAllTracks = async () => {
+    await clearAllUploadedAudioBlobs();
+    setTracks([]);
+    setActiveTrackId('');
+    setIsPlaying(false);
+    setAudioSrc('');
+    setIsDismissedMini(true);
+    if (onNotify) onNotify('Đã xóa toàn bộ danh sách nhạc.');
+  };
+
+  const handleStopAndHideMini = () => {
+    const el = audioRef.current;
+    if (el) {
+      el.pause();
+    }
+    setIsPlaying(false);
+    setIsDismissedMini(true);
+    if (activeTrack?.kind === 'embed') {
+      setActiveTrackId('');
+    }
+  };
+
+  // Ẩn hoàn toàn nếu không mở khung nhạc và (không có bài hoặc người dùng đã tắt thanh mini)
+  const shouldRenderDock = isExpanded || (Boolean(activeTrack) && !isDismissedMini);
+
+  const isEmbedActive = Boolean(activeTrack && activeTrack.kind === 'embed');
+
+  return (
+    <>
+      {/* Phần tử audio luôn tồn tại khi có nguồn audio để nhạc phát liên tục khi thu gọn */}
+      <audio
+        ref={audioRef}
+        src={audioSrc || undefined}
+        preload="metadata"
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration;
+          setDuration(Number.isFinite(d) ? d : 0);
+        }}
+        onEnded={handleAudioEnded}
+        onError={() => {
+          if (audioSrc) {
+            setIsPlaying(false);
+            setAudioError(
+              'Không thể phát trực tiếp từ đường dẫn này (do định dạng hoặc nguồn chặn phát nhúng).'
+            );
+          }
+        }}
+      />
+
+      {shouldRenderDock && (
+        <aside
+          className={`music-dock ${isExpanded ? 'music-dock--expanded' : 'music-dock--mini'}`}
+          aria-label="Trình phát nhạc khi đọc sách"
+        >
+          {/* Thanh tiêu đề khi mở rộng */}
+          {isExpanded && (
+            <div className="music-dock-header">
+              <div className="music-dock-title-wrap">
+                <span className="music-dock-icon" aria-hidden="true">
+                  <Headphones size={17} />
+                </span>
+                <div>
+                  <h2 className="music-dock-title">Góc nghe nhạc</h2>
+                  <p className="music-dock-sub">
+                    Vừa xem thư viện vừa nghe nhạc, thu gọn vẫn phát liên tục
+                  </p>
+                </div>
+              </div>
+
+              <div className="music-dock-header-actions">
+                {activeTrack && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onToggleExpand(false)}
+                    title="Thu gọn thành thanh nghe nhạc nhỏ để xem sách"
+                  >
+                    <ChevronDown size={15} aria-hidden="true" />
+                    <span>Thu gọn</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => onToggleExpand(false)}
+                  aria-label="Đóng bảng nghe nhạc"
+                  title="Thu gọn"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Khung trình phát đang chạy (Luôn giữ iframe embed mounted ở đây để không bị ngắt nhạc khi thu gọn/mở rộng) */}
+          {activeTrack && (
+            <div className={`music-now-playing ${isExpanded ? '' : 'music-now-playing--mini'}`}>
+              {isEmbedActive ? (
+                <div className={`music-embed-shell ${isExpanded ? '' : 'music-embed-shell--mini'}`}>
+                  <iframe
+                    key={activeTrack.id}
+                    src={activeTrack.embedUrl}
+                    title={activeTrack.title}
+                    className={`music-embed-iframe music-embed-iframe--${activeTrack.provider}`}
+                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                  {!isExpanded && (
+                    <div className="music-mini-meta">
+                      <span className="music-mini-title" title={activeTrack.title}>
+                        {activeTrack.title}
+                      </span>
+                      <span className="music-mini-sub">
+                        {PROVIDER_LABELS[activeTrack.provider] || 'Nhạc trực tuyến'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ) : isExpanded ? (
+                <div className="music-audio-player">
+                  <div className="music-audio-top">
+                    <div className="music-audio-disc" aria-hidden="true">
+                      <Music size={18} />
+                    </div>
+                    <div className="music-audio-meta">
+                      <div className="music-audio-title" title={activeTrack.title}>
+                        {activeTrack.title}
+                      </div>
+                      <div className="music-audio-provider">
+                        {PROVIDER_LABELS[activeTrack.provider] || 'Âm thanh'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {audioError && <div className="music-inline-error">{audioError}</div>}
+
+                  <div className="music-seek-row">
+                    <span className="music-time tabular-nums">{formatAudioTime(currentTime)}</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max={duration > 0 ? duration : 100}
+                      step="0.5"
+                      value={duration > 0 ? Math.min(currentTime, duration) : 0}
+                      disabled={!duration}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (audioRef.current) {
+                          audioRef.current.currentTime = val;
+                        }
+                        setCurrentTime(val);
+                      }}
+                      className="music-range-slider"
+                      aria-label="Tua thời gian phát nhạc"
+                    />
+                    <span className="music-time tabular-nums">{formatAudioTime(duration)}</span>
+                  </div>
+
+                  <div className="music-controls-row">
+                    <div className="music-transport-group">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => handlePrevTrack(true)}
+                        disabled={tracks.length === 0}
+                        aria-label="Bài trước"
+                        title="Bài trước"
+                      >
+                        <SkipBack size={17} />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="music-play-btn"
+                        onClick={togglePlayPause}
+                        disabled={!audioSrc}
+                        aria-label={isPlaying ? 'Tạm dừng' : 'Phát nhạc'}
+                        title={isPlaying ? 'Tạm dừng' : 'Phát nhạc'}
+                      >
+                        {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => handleNextTrack(true)}
+                        disabled={tracks.length === 0}
+                        aria-label="Bài tiếp theo"
+                        title="Bài tiếp theo"
+                      >
+                        <SkipForward size={17} />
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`icon-btn ${repeatMode !== 'none' ? 'icon-btn--accent' : ''}`}
+                        onClick={handleCycleRepeat}
+                        aria-label="Chế độ lặp lại"
+                        title={
+                          repeatMode === 'one'
+                            ? 'Đang lặp lại 1 bài'
+                            : repeatMode === 'all'
+                              ? 'Đang lặp lại cả danh sách'
+                              : 'Không lặp lại'
+                        }
+                      >
+                        {repeatMode === 'one' ? <Repeat1 size={16} /> : <Repeat size={16} />}
+                      </button>
+                    </div>
+
+                    <div className="music-volume-group">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => setIsMuted((prev) => !prev)}
+                        aria-label={isMuted ? 'Bật tiếng' : 'Tắt tiếng'}
+                        title={isMuted ? 'Bật tiếng' : 'Tắt tiếng'}
+                      >
+                        {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                      </button>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={isMuted ? 0 : volume}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setVolume(v);
+                          if (v > 0 && isMuted) setIsMuted(false);
+                        }}
+                        className="music-volume-slider"
+                        aria-label="Âm lượng"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* Thanh Mini-Bar cho Audio trực tiếp khi thu gọn */
+                <div className="music-mini-audio-row">
+                  <button
+                    type="button"
+                    className="music-play-btn music-play-btn--sm"
+                    onClick={togglePlayPause}
+                    disabled={!audioSrc}
+                    aria-label={isPlaying ? 'Tạm dừng' : 'Phát nhạc'}
+                  >
+                    {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+                  </button>
+
+                  <div className="music-mini-meta">
+                    <span className="music-mini-title" title={activeTrack.title}>
+                      {activeTrack.title}
+                    </span>
+                    <span className="music-mini-sub tabular-nums">
+                      {formatAudioTime(currentTime)}
+                      {duration > 0 ? ` / ${formatAudioTime(duration)}` : ''}
+                    </span>
+                  </div>
+
+                  {tracks.length > 1 && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => handleNextTrack(true)}
+                      aria-label="Bài tiếp theo"
+                      title="Bài tiếp theo"
+                    >
+                      <SkipForward size={15} />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {!isExpanded && (
+                <div className="music-mini-actions">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => onToggleExpand(true)}
+                    aria-label="Mở rộng trình phát nhạc"
+                    title="Mở rộng"
+                  >
+                    <ChevronUp size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={handleStopAndHideMini}
+                    aria-label="Tắt và đóng thanh nghe nhạc"
+                    title="Tắt nhạc"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Phần thêm nhạc và danh sách phát chỉ hiển thị khi mở rộng */}
+          {isExpanded && (
+            <div className="music-dock-body">
+              <div className="music-source-tabs" role="tablist" aria-label="Nguồn thêm nhạc">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={addMode === 'upload'}
+                  className={`music-source-tab ${
+                    addMode === 'upload' ? 'music-source-tab--active' : ''
+                  }`}
+                  onClick={() => {
+                    setAddMode('upload');
+                    setInputError('');
+                  }}
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  <span>Tải nhạc lên</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={addMode === 'link'}
+                  className={`music-source-tab ${
+                    addMode === 'link' ? 'music-source-tab--active' : ''
+                  }`}
+                  onClick={() => {
+                    setAddMode('link');
+                    setInputError('');
+                  }}
+                >
+                  <Link2 size={14} aria-hidden="true" />
+                  <span>Dán link nhạc</span>
+                </button>
+              </div>
+
+              {addMode === 'upload' ? (
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac"
+                    multiple
+                    className="sr-only-input"
+                    onChange={(e) => handleAudioFiles(e.target.files)}
+                    aria-label="Chọn tệp nhạc từ thiết bị"
+                  />
+                  <button
+                    type="button"
+                    className={`music-upload-zone ${isDragging ? 'cover-dropzone--active' : ''}`}
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isImporting}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                      handleAudioFiles(e.dataTransfer?.files);
+                    }}
+                  >
+                    <Upload size={18} aria-hidden="true" />
+                    <span className="music-upload-text">
+                      {isImporting
+                        ? 'Đang lưu tệp nhạc...'
+                        : 'Chọn hoặc kéo thả file nhạc (.mp3, .m4a, .wav...)'}
+                    </span>
+                    <span className="music-upload-hint">
+                      Hỗ trợ chọn nhiều bài cùng lúc · Lưu sẵn trên thiết bị để nghe ngoại tuyến
+                    </span>
+                  </button>
+                </div>
+              ) : (
+                <form className="music-link-form" onSubmit={handleAddLink} noValidate>
+                  <input
+                    type="url"
+                    className={`form-input ${inputError ? 'form-input--error' : ''}`}
+                    placeholder="Dán link YouTube, Spotify, SoundCloud hoặc link .mp3..."
+                    value={linkInput}
+                    onChange={(e) => {
+                      setLinkInput(e.target.value);
+                      if (inputError) setInputError('');
+                    }}
+                    aria-label="Đường dẫn nhạc"
+                  />
+                  <div className="music-link-row">
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="Tên bài / playlist (tùy chọn)"
+                      value={titleInput}
+                      onChange={(e) => setTitleInput(e.target.value)}
+                      maxLength={120}
+                      aria-label="Tên bài hát"
+                    />
+                    <button type="submit" className="btn btn-primary btn-sm">
+                      Thêm &amp; Phát
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {inputError && <div className="form-error">{inputError}</div>}
+
+              {/* Danh sách phát */}
+              <div className="music-playlist-section">
+                <div className="music-playlist-header">
+                  <div className="music-playlist-heading">
+                    <ListMusic size={15} aria-hidden="true" />
+                    <span>Danh sách nhạc ({tracks.length})</span>
+                  </div>
+                  {tracks.length > 0 && (
+                    <button
+                      type="button"
+                      className="reset-filter-link"
+                      onClick={handleClearAllTracks}
+                    >
+                      Xóa tất cả
+                    </button>
+                  )}
+                </div>
+
+                {tracks.length === 0 ? (
+                  <div className="music-playlist-empty">
+                    Chưa có bài nhạc nào. Hãy tải tệp nhạc từ máy hoặc dán link YouTube / Spotify /
+                    SoundCloud để vừa đọc sách vừa nghe.
+                  </div>
+                ) : (
+                  <div className="music-playlist-list" role="list">
+                    {tracks.map((track) => {
+                      const isCurrent = track.id === activeTrackId;
+                      return (
+                        <div
+                          key={track.id}
+                          role="listitem"
+                          className={`music-track-row ${
+                            isCurrent ? 'music-track-row--active' : ''
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            className="music-track-select"
+                            onClick={() => selectTrack(track, true)}
+                          >
+                            <span className="music-track-badge" aria-hidden="true">
+                              {isCurrent && (isPlaying || track.kind === 'embed') ? (
+                                <Pause size={13} />
+                              ) : (
+                                <Play size={13} />
+                              )}
+                            </span>
+                            <span className="music-track-info">
+                              <span className="music-track-name">{track.title}</span>
+                              <span className="music-track-provider">
+                                {PROVIDER_LABELS[track.provider] || 'Nhạc'}
+                              </span>
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--danger"
+                            onClick={() => handleRemoveTrack(track)}
+                            aria-label={`Xóa ${track.title}`}
+                            title="Xóa bài hát"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+      )}
+    </>
+  );
+}

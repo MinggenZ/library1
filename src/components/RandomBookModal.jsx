@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Award, Dices, Pencil, RotateCw, Sparkles, X } from 'lucide-react';
-import { formatDateVN, formatVND, isLimitedBook, STATUS_LABELS } from '../utils/bookHelpers.js';
+import {
+  formatDateVN,
+  formatVND,
+  getReadingProgressSummary,
+  isLimitedBook,
+  STATUS_LABELS,
+} from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
@@ -325,9 +331,33 @@ export default function RandomBookModal({
                         </div>
 
                         <div className="detail-meta-item">
+                          <span className="detail-meta-label">Năm in</span>
+                          <span className="detail-meta-value tabular-nums">
+                            {winnerBook.printYear ? winnerBook.printYear : 'Chưa cập nhật'}
+                          </span>
+                        </div>
+
+                        <div className="detail-meta-item detail-meta-item--full">
                           <span className="detail-meta-label">Thể loại</span>
                           <span className="detail-meta-value">{genresDisplay}</span>
                         </div>
+
+                        {(() => {
+                          const winnerProgress = getReadingProgressSummary(winnerBook);
+                          if (!winnerProgress.hasAny) return null;
+                          return (
+                            <div className="detail-meta-item detail-meta-item--full">
+                              <span className="detail-meta-label">Tiến độ đọc</span>
+                              <span className="detail-meta-value tabular-nums">
+                                {winnerProgress.pageLabel || 'Chưa cập nhật trang'}
+                                {winnerProgress.percent !== null ? ` (${winnerProgress.percent}%)` : ''}
+                                {winnerProgress.durationLabel
+                                  ? ` · ${winnerProgress.durationLabel}`
+                                  : ''}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       <div>

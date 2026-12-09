@@ -1,5 +1,10 @@
 import { Award, Pencil, Trash2 } from 'lucide-react';
-import { STATUS_LABELS, formatVND, isLimitedBook } from '../utils/bookHelpers.js';
+import {
+  STATUS_LABELS,
+  formatVND,
+  getReadingProgressSummary,
+  isLimitedBook,
+} from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import StarRating from './StarRating.jsx';
 
@@ -9,6 +14,7 @@ import StarRating from './StarRating.jsx';
 export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
   const isLimited = isLimitedBook(book);
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
+  const progress = getReadingProgressSummary(book);
 
   return (
     <article className={`book-list-row ${isLimited ? 'book-list-row--limited' : ''}`}>
@@ -40,8 +46,15 @@ export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit
         </div>
         <div className="list-author">
           {book.author}
-          {book.publisher ? ` · ${book.publisher}` : ''} ·{' '}
+          {book.publisher ? ` · ${book.publisher}` : ''}
+          {book.printYear ? ` · In ${book.printYear}` : ''} ·{' '}
           <span className={`status-${book.status}`}>{STATUS_LABELS[book.status]}</span>
+          {progress.hasAny && (
+            <span className="tabular-nums">
+              {progress.pageLabel ? ` · ${progress.pageLabel}` : ''}
+              {progress.shortDurationLabel ? ` · ${progress.shortDurationLabel}` : ''}
+            </span>
+          )}
         </div>
       </button>
 

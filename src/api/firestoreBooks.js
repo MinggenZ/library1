@@ -39,6 +39,14 @@ function sanitizeBookPayload(payload) {
   const author = String(payload.author || '').trim().slice(0, 150);
   const publisher = String(payload.publisher || '').trim().replace(/\s+/g, ' ').slice(0, 150);
 
+  let printYear = null;
+  if (payload.printYear !== null && payload.printYear !== undefined && payload.printYear !== '') {
+    const parsedYear = Number(payload.printYear);
+    if (Number.isInteger(parsedYear) && parsedYear >= 1000 && parsedYear <= 2100) {
+      printYear = parsedYear;
+    }
+  }
+
   const rawGenres = Array.isArray(payload.genres) ? payload.genres : [];
   const seen = new Set();
   const genres = [];
@@ -79,16 +87,48 @@ function sanitizeBookPayload(payload) {
 
   const notes = String(payload.notes || '').trim().slice(0, 2000);
 
+  let currentPage = null;
+  if (payload.currentPage !== null && payload.currentPage !== undefined && payload.currentPage !== '') {
+    const parsedPage = Number(payload.currentPage);
+    if (Number.isInteger(parsedPage) && parsedPage >= 0 && parsedPage <= 100000) {
+      currentPage = parsedPage;
+    }
+  }
+
+  let totalPages = null;
+  if (payload.totalPages !== null && payload.totalPages !== undefined && payload.totalPages !== '') {
+    const parsedTotal = Number(payload.totalPages);
+    if (Number.isInteger(parsedTotal) && parsedTotal >= 1 && parsedTotal <= 100000) {
+      totalPages = parsedTotal;
+    }
+  }
+
+  let readingMinutes = null;
+  if (
+    payload.readingMinutes !== null &&
+    payload.readingMinutes !== undefined &&
+    payload.readingMinutes !== ''
+  ) {
+    const parsedMinutes = Number(payload.readingMinutes);
+    if (Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 1000000) {
+      readingMinutes = parsedMinutes;
+    }
+  }
+
   return {
     title,
     author,
     publisher,
+    printYear,
     genres,
     coverUrl,
     status,
     rating,
     notes,
     price,
+    currentPage,
+    totalPages,
+    readingMinutes,
   };
 }
 
@@ -183,12 +223,16 @@ export function subscribeBooks(libraryOwnerId, onData, onError) {
           title: data.title || '',
           author: data.author || '',
           publisher: data.publisher || '',
+          printYear: typeof data.printYear === 'number' ? data.printYear : null,
           genres: Array.isArray(data.genres) ? data.genres : [],
           coverUrl: data.coverUrl || '',
           status: data.status || 'chua_doc',
           rating: data.rating ?? null,
           notes: data.notes || '',
           price: typeof data.price === 'number' ? data.price : 0,
+          currentPage: typeof data.currentPage === 'number' ? data.currentPage : null,
+          totalPages: typeof data.totalPages === 'number' ? data.totalPages : null,
+          readingMinutes: typeof data.readingMinutes === 'number' ? data.readingMinutes : null,
           createdAt: formatTimestamp(data.createdAt),
           rawCreatedAt: data.createdAt || null,
         };
@@ -218,11 +262,15 @@ export async function seedSampleBooks(userId) {
       title: 'Dế Mèn Phiêu Lưu Ký',
       author: 'Tô Hoài',
       publisher: 'NXB Kim Đồng',
+      printYear: 2020,
       genres: ['Văn học Việt Nam', 'Thiếu nhi', 'Phiêu lưu'],
       coverUrl: '/src/assets/images/cover_de_men_1796046761430.jpg',
       status: 'da_doc',
       rating: 5,
       price: 68000,
+      currentPage: 144,
+      totalPages: 144,
+      readingMinutes: 195,
       notes:
         'Tác phẩm kinh điển gắn liền với tuổi thơ, ngôn ngữ miêu tả thiên nhiên sinh động và bài học trưởng thành sâu sắc.',
     },
@@ -230,11 +278,15 @@ export async function seedSampleBooks(userId) {
       title: 'Nhà Giả Kim',
       author: 'Paulo Coelho',
       publisher: 'Nhã Nam',
+      printYear: 2022,
       genres: ['Tiểu thuyết', 'Triết lý'],
       coverUrl: '/src/assets/images/cover_nha_gia_kim_1796046761551.jpg',
       status: 'da_doc',
       rating: 5,
       price: 79000,
+      currentPage: 228,
+      totalPages: 228,
+      readingMinutes: 260,
       notes:
         'Câu chuyện nhẹ nhàng về hành trình theo đuổi vận mệnh và lắng nghe trái tim mình qua những thử thách trên sa mạc.',
     },
@@ -242,11 +294,15 @@ export async function seedSampleBooks(userId) {
       title: 'Tuổi Trẻ Đáng Giá Bao Nhiêu',
       author: 'Rosie Nguyễn',
       publisher: 'Nhã Nam',
+      printYear: 2021,
       genres: ['Kỹ năng sống', 'Tản văn'],
       coverUrl: '/src/assets/images/cover_tuoi_tre_1796046761891.jpg',
       status: 'dang_doc',
       rating: 4,
       price: 90000,
+      currentPage: 132,
+      totalPages: 285,
+      readingMinutes: 145,
       notes:
         'Đang đọc đến phần tự học và đọc sách mỗi ngày. Rất nhiều gợi ý thực tế để xây dựng thói quen tốt.',
     },
@@ -254,11 +310,15 @@ export async function seedSampleBooks(userId) {
       title: 'Rừng Na Uy',
       author: 'Haruki Murakami',
       publisher: 'Nhã Nam',
+      printYear: 2023,
       genres: ['Tiểu thuyết', 'Văn học Nhật Bản'],
       coverUrl: '/src/assets/images/cover_rung_na_uy_1796046763618.jpg',
       status: 'chua_doc',
       rating: null,
       price: 115000,
+      currentPage: 0,
+      totalPages: 550,
+      readingMinutes: 0,
       notes:
         'Sách mới mua đầu tháng, dự định đọc vào cuối tuần trong những ngày trời mát.',
     },
