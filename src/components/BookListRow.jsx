@@ -1,4 +1,4 @@
-import { Award, Pencil, Trash2 } from 'lucide-react';
+import { Award, Heart, Pencil, Trash2 } from 'lucide-react';
 import {
   STATUS_LABELS,
   formatVND,
@@ -11,8 +11,16 @@ import StarRating from './StarRating.jsx';
 /**
  * Dòng hiển thị một quyển sách trong chế độ xem danh sách.
  */
-export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
+export default function BookListRow({
+  book,
+  canEdit = true,
+  onViewDetail,
+  onEdit,
+  onDelete,
+  onToggleFavorite,
+}) {
   const isLimited = isLimitedBook(book);
+  const isFavorite = Boolean(book.isFavorite);
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
   const progress = getReadingProgressSummary(book);
 
@@ -37,6 +45,11 @@ export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit
       <button type="button" className="list-info-btn" onClick={() => onViewDetail(book)}>
         <div className="list-title-row">
           <h2 className="list-title">{book.title}</h2>
+          {isFavorite && (
+            <span className="favorite-inline-heart" aria-label="Sách yêu thích" title="Sách yêu thích">
+              <Heart size={13} fill="currentColor" strokeWidth={2} aria-hidden="true" />
+            </span>
+          )}
           {isLimited && (
             <span className="limited-inline-tag">
               <Award size={12} aria-hidden="true" />
@@ -70,6 +83,23 @@ export default function BookListRow({ book, canEdit = true, onViewDetail, onEdit
 
       {canEdit ? (
         <div className="card-actions">
+          {onToggleFavorite && (
+            <button
+              type="button"
+              className={`icon-btn icon-btn--heart ${isFavorite ? 'icon-btn--heart-active' : ''}`}
+              onClick={() => onToggleFavorite(book)}
+              aria-pressed={isFavorite}
+              aria-label={isFavorite ? `Bỏ thích ${book.title}` : `Thích ${book.title}`}
+              title={isFavorite ? 'Bỏ khỏi sách yêu thích' : 'Thêm vào sách yêu thích'}
+            >
+              <Heart
+                size={15}
+                fill={isFavorite ? 'currentColor' : 'none'}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </button>
+          )}
           <button
             type="button"
             className="icon-btn"

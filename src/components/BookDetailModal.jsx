@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, BookOpen, Clock, Pause, Pencil, Play, RotateCcw, Trash2, X } from 'lucide-react';
+import { Award, BookOpen, Clock, Heart, Pause, Pencil, Play, RotateCcw, Trash2, X } from 'lucide-react';
 import {
   STATUS_LABELS,
   formatDateVN,
@@ -22,6 +22,7 @@ export default function BookDetailModal({
   onEdit,
   onDelete,
   onUpdateProgress,
+  onToggleFavorite,
 }) {
   const [pageInput, setPageInput] = useState('');
   const [totalPageInput, setTotalPageInput] = useState('');
@@ -68,6 +69,7 @@ export default function BookDetailModal({
   if (!book) return null;
 
   const isLimited = isLimitedBook(book);
+  const isFavorite = Boolean(book.isFavorite);
   const genresDisplay = book.genres?.length ? book.genres.join(' · ') : 'Chưa gắn thể loại';
   const progress = getReadingProgressSummary(book);
 
@@ -180,7 +182,36 @@ export default function BookDetailModal({
                   <span>Phiên bản Limited</span>
                 </div>
               )}
-              <h3 className="detail-title">{book.title}</h3>
+              <div className="detail-title-row">
+                <h3 className="detail-title">{book.title}</h3>
+                {canEdit && onToggleFavorite ? (
+                  <button
+                    type="button"
+                    className={`detail-heart-btn ${isFavorite ? 'detail-heart-btn--active' : ''}`}
+                    onClick={() => onToggleFavorite(book)}
+                    aria-pressed={isFavorite}
+                    aria-label={isFavorite ? `Bỏ thích ${book.title}` : `Thêm ${book.title} vào yêu thích`}
+                    title={isFavorite ? 'Bỏ khỏi sách yêu thích' : 'Thêm vào sách yêu thích'}
+                  >
+                    <Heart
+                      size={18}
+                      fill={isFavorite ? 'currentColor' : 'none'}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : (
+                  isFavorite && (
+                    <span
+                      className="favorite-inline-heart favorite-inline-heart--lg"
+                      aria-label="Sách yêu thích"
+                      title="Sách yêu thích"
+                    >
+                      <Heart size={18} fill="currentColor" strokeWidth={2} aria-hidden="true" />
+                    </span>
+                  )
+                )}
+              </div>
               <p className="detail-author">Tác giả: {book.author}</p>
 
               <div className="detail-meta-grid">

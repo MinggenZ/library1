@@ -78,12 +78,12 @@ service cloud.firestore {
       return data.keys().hasAll([
           'ownerId', 'title', 'author', 'publisher', 'printYear', 'genres', 'coverUrl',
           'status', 'rating', 'notes', 'price', 'currentPage', 'totalPages', 'readingMinutes',
-          'createdAt', 'updatedAt'
+          'isFavorite', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
           'ownerId', 'title', 'author', 'publisher', 'printYear', 'genres', 'coverUrl',
           'status', 'rating', 'notes', 'price', 'currentPage', 'totalPages', 'readingMinutes',
-          'createdAt', 'updatedAt'
+          'isFavorite', 'createdAt', 'updatedAt'
         ]) &&
         data.ownerId is string &&
         data.ownerId == expectedOwnerId &&
@@ -130,6 +130,7 @@ service cloud.firestore {
           data.readingMinutes == null ||
           (data.readingMinutes is int && data.readingMinutes >= 0 && data.readingMinutes <= 1000000)
         ) &&
+        data.isFavorite is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -220,7 +221,8 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'author', 'publisher', 'printYear', 'genres', 'coverUrl', 'status',
-          'rating', 'notes', 'price', 'currentPage', 'totalPages', 'readingMinutes', 'updatedAt'
+          'rating', 'notes', 'price', 'currentPage', 'totalPages', 'readingMinutes',
+          'isFavorite', 'updatedAt'
         ]);
 
       allow delete: if isVerified() &&

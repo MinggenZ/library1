@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Award, Dices, Pencil, RotateCw, Sparkles, X } from 'lucide-react';
+import { Award, Dices, Heart, Pencil, RotateCw, Sparkles, X } from 'lucide-react';
 import {
   formatDateVN,
   formatVND,
@@ -291,7 +291,18 @@ export default function RandomBookModal({
                             <span>Phiên bản Limited</span>
                           </div>
                         )}
-                        <h3 className="detail-title">{winnerBook.title}</h3>
+                        <div className="detail-title-row">
+                          <h3 className="detail-title">{winnerBook.title}</h3>
+                          {winnerBook.isFavorite && (
+                            <span
+                              className="favorite-inline-heart favorite-inline-heart--lg"
+                              aria-label="Sách yêu thích"
+                              title="Sách yêu thích"
+                            >
+                              <Heart size={18} fill="currentColor" strokeWidth={2} aria-hidden="true" />
+                            </span>
+                          )}
+                        </div>
                         <p className="detail-author">Tác giả: {winnerBook.author}</p>
 
                       <div className="detail-meta-grid">

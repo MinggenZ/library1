@@ -31,6 +31,9 @@
   --accent-text: #1e4d3b;
   --accent-star: #d97706;
   --accent-star-muted: #cbd5e1;
+  --favorite-accent: #e11d48;
+  --favorite-bg-soft: rgba(225, 29, 72, 0.11);
+  --favorite-border: rgba(225, 29, 72, 0.34);
 
   --status-read-text: #15803d;
   --status-reading-text: #1d4ed8;
@@ -130,6 +133,9 @@
   --accent-text: #4ade9a;
   --accent-star: #fbbf24;
   --accent-star-muted: #334155;
+  --favorite-accent: #fb7185;
+  --favorite-bg-soft: rgba(251, 113, 133, 0.16);
+  --favorite-border: rgba(251, 113, 133, 0.4);
 
   --status-read-text: #4ade80;
   --status-reading-text: #60a5fa;

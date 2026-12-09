@@ -41,6 +41,7 @@ export const STATUS_OPTIONS = [
 
 export const SORT_OPTIONS = [
   { value: 'newest', label: 'Mới thêm gần đây' },
+  { value: 'favorites_first', label: 'Yêu thích lên đầu' },
   { value: 'oldest', label: 'Cũ nhất trước' },
   { value: 'title_asc', label: 'Tên sách (A → Z)' },
   { value: 'title_desc', label: 'Tên sách (Z → A)' },

@@ -115,6 +115,8 @@ function sanitizeBookPayload(payload) {
     }
   }
 
+  const isFavorite = Boolean(payload.isFavorite);
+
   return {
     title,
     author,
@@ -129,6 +131,7 @@ function sanitizeBookPayload(payload) {
     currentPage,
     totalPages,
     readingMinutes,
+    isFavorite,
   };
 }
 
@@ -233,6 +236,7 @@ export function subscribeBooks(libraryOwnerId, onData, onError) {
           currentPage: typeof data.currentPage === 'number' ? data.currentPage : null,
           totalPages: typeof data.totalPages === 'number' ? data.totalPages : null,
           readingMinutes: typeof data.readingMinutes === 'number' ? data.readingMinutes : null,
+          isFavorite: Boolean(data.isFavorite),
           createdAt: formatTimestamp(data.createdAt),
           rawCreatedAt: data.createdAt || null,
         };
@@ -271,6 +275,7 @@ export async function seedSampleBooks(userId) {
       currentPage: 144,
       totalPages: 144,
       readingMinutes: 195,
+      isFavorite: true,
       notes:
         'Tác phẩm kinh điển gắn liền với tuổi thơ, ngôn ngữ miêu tả thiên nhiên sinh động và bài học trưởng thành sâu sắc.',
     },
@@ -287,6 +292,7 @@ export async function seedSampleBooks(userId) {
       currentPage: 228,
       totalPages: 228,
       readingMinutes: 260,
+      isFavorite: true,
       notes:
         'Câu chuyện nhẹ nhàng về hành trình theo đuổi vận mệnh và lắng nghe trái tim mình qua những thử thách trên sa mạc.',
     },
@@ -303,6 +309,7 @@ export async function seedSampleBooks(userId) {
       currentPage: 132,
       totalPages: 285,
       readingMinutes: 145,
+      isFavorite: false,
       notes:
         'Đang đọc đến phần tự học và đọc sách mỗi ngày. Rất nhiều gợi ý thực tế để xây dựng thói quen tốt.',
     },
@@ -319,6 +326,7 @@ export async function seedSampleBooks(userId) {
       currentPage: 0,
       totalPages: 550,
       readingMinutes: 0,
+      isFavorite: false,
       notes:
         'Sách mới mua đầu tháng, dự định đọc vào cuối tuần trong những ngày trời mát.',
     },

@@ -1,12 +1,15 @@
-import { LayoutGrid, List } from 'lucide-react';
+import { Heart, LayoutGrid, List } from 'lucide-react';
 import { SORT_OPTIONS, STATUS_OPTIONS } from '../utils/bookHelpers.js';
 
 /**
- * Thanh lọc theo trạng thái đọc, thể loại, nhà phát hành, sắp xếp và chuyển đổi chế độ xem Lưới / Danh sách.
+ * Thanh lọc theo trạng thái đọc, sách yêu thích, thể loại, nhà phát hành, sắp xếp và chuyển đổi chế độ xem Lưới / Danh sách.
  */
 export default function FilterToolbar({
   statusFilter,
   onStatusChange,
+  favoritesOnly = false,
+  onFavoritesOnlyChange,
+  favoriteCount = 0,
   genreFilter,
   onGenreChange,
   availableGenres,
@@ -20,22 +23,42 @@ export default function FilterToolbar({
 }) {
   return (
     <section className="toolbar" aria-label="Công cụ lọc và sắp xếp sách">
-      <div className="status-tabs" role="tablist" aria-label="Lọc theo trạng thái đọc">
-        {STATUS_OPTIONS.map((option) => {
-          const isActive = statusFilter === option.value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              className={`status-tab ${isActive ? 'status-tab--active' : ''}`}
-              onClick={() => onStatusChange(option.value)}
-            >
-              {option.label}
-            </button>
-          );
-        })}
+      <div className="toolbar-left-group">
+        <div className="status-tabs" role="tablist" aria-label="Lọc theo trạng thái đọc">
+          {STATUS_OPTIONS.map((option) => {
+            const isActive = statusFilter === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`status-tab ${isActive ? 'status-tab--active' : ''}`}
+                onClick={() => onStatusChange(option.value)}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {onFavoritesOnlyChange && (
+          <button
+            type="button"
+            className={`favorite-filter-btn ${favoritesOnly ? 'favorite-filter-btn--active' : ''}`}
+            onClick={() => onFavoritesOnlyChange(!favoritesOnly)}
+            aria-pressed={favoritesOnly}
+            title="Chỉ hiển thị các quyển sách yêu thích"
+          >
+            <Heart
+              size={15}
+              fill={favoritesOnly ? 'currentColor' : 'none'}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span className="tabular-nums">Yêu thích ({favoriteCount})</span>
+          </button>
+        )}
       </div>
 
       <div className="toolbar-controls">

@@ -71,6 +71,10 @@
           "type": "number",
           "description": "Tổng thời gian đã đọc tính bằng phút (0 - 1000000 hoặc null)."
         },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Đánh dấu quyển sách thuộc danh sách yêu thích (trái tim)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -97,6 +101,7 @@
         "currentPage",
         "totalPages",
         "readingMinutes",
+        "isFavorite",
         "createdAt",
         "updatedAt"
       ]

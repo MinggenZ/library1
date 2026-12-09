@@ -48,6 +48,7 @@ function LibraryApp() {
   // Bộ lọc, tìm kiếm, sắp xếp và chế độ xem
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [genreFilter, setGenreFilter] = useState('');
   const [publisherFilter, setPublisherFilter] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -272,6 +273,11 @@ function LibraryApp() {
     };
   }, [allBooks]);
 
+  const favoriteCount = useMemo(
+    () => allBooks.filter((book) => Boolean(book.isFavorite)).length,
+    [allBooks]
+  );
+
   // Tổng hợp tất cả thể loại đang có trong tủ sách
   const availableGenres = useMemo(() => {
     const set = new Set();
@@ -320,6 +326,7 @@ function LibraryApp() {
 
     const filtered = allBooks.filter((book) => {
       if (statusFilter !== 'all' && book.status !== statusFilter) return false;
+      if (favoritesOnly && !book.isFavorite) return false;
 
       if (genreFilter) {
         const hasGenre = (book.genres || []).some(
@@ -373,11 +380,16 @@ function LibraryApp() {
           const yB = b.printYear ?? 9999;
           return yA - yB;
         }
+        case 'favorites_first': {
+          const favDiff = Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite));
+          if (favDiff !== 0) return favDiff;
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }
         default:
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
     });
-  }, [allBooks, searchQuery, statusFilter, genreFilter, publisherFilter, sortBy]);
+  }, [allBooks, searchQuery, statusFilter, favoritesOnly, genreFilter, publisherFilter, sortBy]);
 
   // Tổng số tiền riêng của nhóm sách đang lọc
   const filteredTotalPrice = useMemo(() => {
@@ -385,7 +397,11 @@ function LibraryApp() {
   }, [filteredBooks]);
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || genreFilter || publisherFilter || statusFilter !== 'all'
+    searchQuery.trim() ||
+      favoritesOnly ||
+      genreFilter ||
+      publisherFilter ||
+      statusFilter !== 'all'
   );
 
   const handleSignIn = async () => {
@@ -412,6 +428,7 @@ function LibraryApp() {
 
   const handleResetFilters = () => {
     setSearchQuery('');
+    setFavoritesOnly(false);
     setGenreFilter('');
     setPublisherFilter('');
     setStatusFilter('all');
@@ -491,6 +508,26 @@ function LibraryApp() {
     }
   };
 
+  // Bật / tắt trạng thái sách yêu thích ngay trên thẻ, bảng hoặc chi tiết sách
+  const handleToggleFavorite = async (book) => {
+    if (!user || !targetOwnerId || !canEdit || !book) return;
+    const nextFavorite = !Boolean(book.isFavorite);
+    try {
+      await updateFirestoreBook(targetOwnerId, book.id, {
+        ...book,
+        isFavorite: nextFavorite,
+      });
+      showToast(
+        nextFavorite ? 'Đã thêm vào sách yêu thích.' : 'Đã bỏ khỏi sách yêu thích.'
+      );
+    } catch (error) {
+      const msg = error?.message?.includes('Quota exceeded')
+        ? 'Đã chạm hạn mức ghi miễn phí trong ngày của Firestore.'
+        : 'Không thể cập nhật sách yêu thích lúc này.';
+      showToast(msg, 'error');
+    }
+  };
+
   const activeDetailBook = useMemo(() => {
     if (!detailBook) return null;
     return allBooks.find((item) => item.id === detailBook.id) || detailBook;
@@ -511,6 +548,7 @@ function LibraryApp() {
     if (nextId === activeLibraryOwnerId) return;
     setActiveLibraryOwnerId(nextId);
     setSearchQuery('');
+    setFavoritesOnly(false);
     setGenreFilter('');
     setPublisherFilter('');
     setStatusFilter('all');
@@ -669,6 +707,9 @@ function LibraryApp() {
         <FilterToolbar
           statusFilter={statusFilter}
           onStatusChange={setStatusFilter}
+          favoritesOnly={favoritesOnly}
+          onFavoritesOnlyChange={setFavoritesOnly}
+          favoriteCount={favoriteCount}
           genreFilter={genreFilter}
           onGenreChange={setGenreFilter}
           availableGenres={availableGenres}
@@ -793,6 +834,7 @@ function LibraryApp() {
                 onViewDetail={setDetailBook}
                 onEdit={handleOpenEditModal}
                 onDelete={handleRequestDelete}
+                onToggleFavorite={handleToggleFavorite}
               />
             ))}
           </section>
@@ -808,6 +850,7 @@ function LibraryApp() {
                 onViewDetail={setDetailBook}
                 onEdit={handleOpenEditModal}
                 onDelete={handleRequestDelete}
+                onToggleFavorite={handleToggleFavorite}
               />
             ))}
           </section>
@@ -821,6 +864,7 @@ function LibraryApp() {
         onEdit={handleOpenEditModal}
         onDelete={handleRequestDelete}
         onUpdateProgress={handleUpdateBookProgress}
+        onToggleFavorite={handleToggleFavorite}
       />
 
       <BookFormModal

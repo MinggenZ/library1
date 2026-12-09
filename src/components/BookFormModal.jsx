@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Award, Crop, ImagePlus, Link2, Star, Trash2, Upload, X } from 'lucide-react';
+import { Award, Crop, Heart, ImagePlus, Link2, Star, Trash2, Upload, X } from 'lucide-react';
 import { LIMITED_TAG, hasLimitedGenre, validateBookForm } from '../utils/bookHelpers.js';
 import BookCover from './BookCover.jsx';
 import CoverCropModal from './CoverCropModal.jsx';
@@ -18,6 +18,7 @@ const EMPTY_FORM = {
   totalPages: '',
   readHours: '',
   readMinutes: '',
+  isFavorite: false,
   notes: '',
 };
 
@@ -85,6 +86,7 @@ export default function BookFormModal({
             : '',
         readHours: hrs !== null && hrs > 0 ? String(hrs) : '',
         readMinutes: totalMins !== null && (remMins > 0 || totalMins === 0) ? String(remMins) : '',
+        isFavorite: Boolean(initialBook.isFavorite),
         notes: initialBook.notes || '',
       });
     } else {
@@ -275,6 +277,7 @@ export default function BookFormModal({
       currentPage: form.currentPage === '' ? null : Number(form.currentPage),
       totalPages: form.totalPages === '' ? null : Number(form.totalPages),
       readingMinutes,
+      isFavorite: Boolean(form.isFavorite),
       notes: form.notes.trim(),
     };
 
@@ -380,15 +383,31 @@ export default function BookFormModal({
                   <label htmlFor="book-genres" className="form-label">
                     Thể loại &amp; Tag (nhập tự do nhiều thẻ)
                   </label>
-                  <button
-                    type="button"
-                    className={`limited-toggle-btn ${hasLimited ? 'limited-toggle-btn--active' : ''}`}
-                    onClick={toggleLimitedTag}
-                    aria-pressed={hasLimited}
-                  >
-                    <Award size={14} aria-hidden="true" />
-                    <span>{hasLimited ? 'Đã gắn tag Limited' : 'Gắn tag Limited'}</span>
-                  </button>
+                  <div className="form-quick-flags">
+                    <button
+                      type="button"
+                      className={`favorite-form-btn ${form.isFavorite ? 'favorite-form-btn--active' : ''}`}
+                      onClick={() => updateField('isFavorite', !form.isFavorite)}
+                      aria-pressed={form.isFavorite}
+                    >
+                      <Heart
+                        size={14}
+                        fill={form.isFavorite ? 'currentColor' : 'none'}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>{form.isFavorite ? 'Đã yêu thích' : 'Yêu thích'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`limited-toggle-btn ${hasLimited ? 'limited-toggle-btn--active' : ''}`}
+                      onClick={toggleLimitedTag}
+                      aria-pressed={hasLimited}
+                    >
+                      <Award size={14} aria-hidden="true" />
+                      <span>{hasLimited ? 'Đã gắn tag Limited' : 'Gắn tag Limited'}</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="genre-input-box">
                   {form.genres.map((genre) => {

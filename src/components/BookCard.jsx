@@ -1,4 +1,4 @@
-import { Award, Bookmark, BookOpenCheck, Clock, Pencil, Trash2 } from 'lucide-react';
+import { Award, Bookmark, BookOpenCheck, Clock, Heart, Pencil, Trash2 } from 'lucide-react';
 import {
   STATUS_LABELS,
   formatVND,
@@ -17,8 +17,16 @@ function StatusIcon({ status }) {
 /**
  * Thẻ hiển thị một quyển sách trong chế độ xem lưới.
  */
-export default function BookCard({ book, canEdit = true, onViewDetail, onEdit, onDelete }) {
+export default function BookCard({
+  book,
+  canEdit = true,
+  onViewDetail,
+  onEdit,
+  onDelete,
+  onToggleFavorite,
+}) {
   const isLimited = isLimitedBook(book);
+  const isFavorite = Boolean(book.isFavorite);
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
   const metaParts = [];
   if (book.publisher) metaParts.push(book.publisher);
@@ -40,6 +48,34 @@ export default function BookCard({ book, canEdit = true, onViewDetail, onEdit, o
 
   return (
     <article className={`book-card ${isLimited ? 'book-card--limited' : ''}`}>
+      {canEdit && onToggleFavorite ? (
+        <button
+          type="button"
+          className={`card-heart-btn ${isFavorite ? 'card-heart-btn--active' : ''}`}
+          onClick={() => onToggleFavorite(book)}
+          aria-pressed={isFavorite}
+          aria-label={
+            isFavorite
+              ? `Bỏ thích ${book.title}`
+              : `Thêm ${book.title} vào sách yêu thích`
+          }
+          title={isFavorite ? 'Bỏ khỏi sách yêu thích' : 'Thêm vào sách yêu thích'}
+        >
+          <Heart
+            size={16}
+            fill={isFavorite ? 'currentColor' : 'none'}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+        </button>
+      ) : (
+        isFavorite && (
+          <span className="card-heart-badge" aria-label="Sách yêu thích" title="Sách yêu thích">
+            <Heart size={15} fill="currentColor" strokeWidth={2} aria-hidden="true" />
+          </span>
+        )
+      )}
+
       <button
         type="button"
         className="book-card-clickable"
