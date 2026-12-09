@@ -62,6 +62,10 @@ export function parseMusicLink(rawUrl, customTitle = '') {
     throw new Error('Chỉ hỗ trợ đường dẫn http:// hoặc https://.');
   }
 
+  if (parsed.href.length > 1000) {
+    throw new Error('Đường dẫn quá dài (tối đa 1000 ký tự).');
+  }
+
   const host = parsed.hostname.toLowerCase();
   const cleanCustomTitle = String(customTitle || '').trim().slice(0, 120);
 
@@ -178,7 +182,7 @@ export function parseMusicLink(rawUrl, customTitle = '') {
 }
 
 /**
- * Đọc danh sách bài hát đã lưu từ localStorage.
+ * Đọc toàn bộ danh sách cũ trong localStorage (dùng để tách tệp trên máy và chuyển link cũ lên Firestore).
  */
 export function loadSavedPlaylist() {
   try {
@@ -191,9 +195,19 @@ export function loadSavedPlaylist() {
   }
 }
 
+/**
+ * Chỉ đọc danh sách tệp nhạc cục bộ (provider === 'file') lưu trên thiết bị hiện tại.
+ */
+export function loadLocalFileTracks() {
+  return loadSavedPlaylist().filter((item) => item && item.provider === 'file');
+}
+
 export function savePlaylistMetadata(tracks) {
   try {
-    localStorage.setItem(PLAYLIST_STORAGE_KEY, JSON.stringify(tracks));
+    const localOnly = (Array.isArray(tracks) ? tracks : []).filter(
+      (item) => item && item.provider === 'file'
+    );
+    localStorage.setItem(PLAYLIST_STORAGE_KEY, JSON.stringify(localOnly));
   } catch {
     // Bỏ qua lỗi ghi localStorage
   }

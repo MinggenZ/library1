@@ -1,8 +1,6 @@
 import {
-  AudioLines,
   BookMarked,
   Dices,
-  Headphones,
   LogOut,
   Moon,
   Plus,
@@ -15,7 +13,7 @@ import PWAInstallButton from './PWAInstallButton.jsx';
 
 /**
  * Thanh đầu trang gồm: Logo thư viện, ô tìm kiếm nhanh và cụm hành động
- * (PWA, Nghe nhạc, Ngẫu nhiên, Chia sẻ, Chuyển giao diện Sáng/Tối, Thêm sách, Đăng xuất).
+ * (PWA, Ngẫu nhiên, Chia sẻ, Chuyển giao diện Sáng/Tối, Thêm sách, Đăng xuất).
  */
 export default function HeaderBar({
   searchQuery,
@@ -23,9 +21,6 @@ export default function HeaderBar({
   onAddClick,
   onRandomClick,
   canPickRandom,
-  onMusicClick,
-  isMusicOpen = false,
-  isMusicPlaying = false,
   canEdit = true,
   isOwnLibrary = true,
   shareCount = 0,
@@ -81,26 +76,6 @@ export default function HeaderBar({
 
         <div className="header-actions">
           <PWAInstallButton />
-
-          {onMusicClick && (
-            <button
-              type="button"
-              className={`btn btn-secondary ${
-                isMusicOpen || isMusicPlaying ? 'btn-music-active' : ''
-              }`}
-              onClick={onMusicClick}
-              aria-pressed={isMusicOpen}
-              title="Mở trình phát nhạc"
-              aria-label="Mở trình phát nhạc"
-            >
-              {isMusicPlaying ? (
-                <AudioLines size={17} strokeWidth={2} aria-hidden="true" />
-              ) : (
-                <Headphones size={17} strokeWidth={2} aria-hidden="true" />
-              )}
-              <span className="header-btn-label">Nghe nhạc</span>
-            </button>
-          )}
 
           <button
             type="button"

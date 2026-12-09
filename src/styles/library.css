@@ -2821,61 +2821,34 @@ button {
   }
 }
 
-/* ================= INTEGRATED MUSIC PLAYER DOCK ================= */
-.btn-music-active {
-  background-color: var(--bg-accent-soft);
-  border-color: var(--accent-primary);
-  color: var(--accent-text);
-}
-
+/* ================= INLINE MUSIC PLAYER SECTION ================= */
 .icon-btn--accent {
   color: var(--accent-text);
   background-color: var(--bg-accent-soft);
 }
 
-.music-dock {
-  position: fixed;
-  left: var(--space-5);
-  bottom: var(--space-5);
-  z-index: 45;
+.music-section-card {
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-6);
   background-color: var(--bg-canvas);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-modal);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.music-dock--expanded {
-  width: 420px;
-  max-width: calc(100vw - 32px);
-  max-height: min(640px, 84vh);
-  max-height: min(640px, 84dvh);
-  border-radius: var(--radius-xl);
-}
-
-.music-dock--mini {
-  width: 380px;
-  max-width: calc(100vw - 32px);
   border-radius: var(--radius-lg);
 }
 
-.music-dock-header {
+.music-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--bg-subtle);
-  flex-shrink: 0;
 }
 
-.music-dock-title-wrap {
+.music-section-heading {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  flex: 1;
 }
 
 .music-dock-icon {
@@ -2890,7 +2863,17 @@ button {
   flex-shrink: 0;
 }
 
-.music-dock-title {
+.music-dock-icon--live {
+  background-color: var(--accent-primary);
+  color: var(--text-inverse);
+}
+
+.music-section-title-group {
+  min-width: 0;
+  flex: 1;
+}
+
+.music-section-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.02rem;
@@ -2898,33 +2881,70 @@ button {
   color: var(--text-primary);
 }
 
-.music-dock-sub {
-  margin: 1px 0 0 0;
-  font-size: 0.76rem;
+.music-section-sub {
+  margin: 2px 0 0 0;
+  font-size: 0.8rem;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.music-dock-header-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
+.music-section-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  align-items: start;
+}
+
+.music-section-grid--collapsed {
+  grid-template-columns: 1fr;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.music-player-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.music-playlist-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .music-now-playing {
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-subtle);
-  background-color: var(--bg-canvas);
-  flex-shrink: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
 }
 
-.music-now-playing--mini {
+.music-now-playing--inline-mini {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: 6px 10px;
-  border-bottom: none;
+  gap: var(--space-3);
+  padding: 8px 12px;
+}
+
+.music-empty-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.84rem;
 }
 
 .music-embed-shell {
@@ -2934,7 +2954,7 @@ button {
 .music-embed-shell--mini {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex: 1;
   min-width: 0;
 }
@@ -2960,16 +2980,16 @@ button {
 }
 
 .music-embed-shell--mini .music-embed-iframe--youtube {
-  width: 78px;
-  height: 44px;
+  width: 96px;
+  height: 54px;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
 .music-embed-shell--mini .music-embed-iframe--spotify,
 .music-embed-shell--mini .music-embed-iframe--soundcloud {
-  width: 140px;
-  height: 44px;
+  width: 180px;
+  height: 54px;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
@@ -3095,7 +3115,7 @@ button {
 .music-mini-audio-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   flex: 1;
   min-width: 0;
 }
@@ -3108,7 +3128,7 @@ button {
 }
 
 .music-mini-title {
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -3117,25 +3137,14 @@ button {
 }
 
 .music-mini-sub {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
 }
 
-.music-mini-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.music-dock-body {
-  padding: var(--space-4);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.music-add-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  min-height: 0;
+  gap: var(--space-2);
 }
 
 .music-source-tabs {
@@ -3152,13 +3161,15 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
+  height: 34px;
+  padding: 0 var(--space-2);
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   font-size: 0.84rem;
   font-weight: 600;
+  white-space: nowrap;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
@@ -3195,8 +3206,10 @@ button {
 }
 
 .music-upload-hint {
-  font-size: 0.75rem;
+  margin: 0;
+  font-size: 0.76rem;
   color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .music-link-form {
@@ -3212,12 +3225,6 @@ button {
   align-items: center;
 }
 
-.music-playlist-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 .music-playlist-header {
   display: flex;
   align-items: center;
@@ -3229,20 +3236,20 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .music-playlist-empty {
-  padding: var(--space-4);
+  padding: var(--space-5) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px dashed var(--border-subtle);
   background-color: var(--bg-subtle);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   text-align: center;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .music-playlist-list {
@@ -3251,7 +3258,7 @@ button {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
-  max-height: 184px;
+  max-height: 290px;
   overflow-y: auto;
 }
 
@@ -3259,7 +3266,7 @@ button {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 8px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--border-subtle);
   background-color: var(--bg-canvas);
 }
@@ -3285,8 +3292,8 @@ button {
 }
 
 .music-track-badge {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background-color: var(--bg-muted);
   color: var(--text-primary);
@@ -3308,7 +3315,7 @@ button {
 }
 
 .music-track-name {
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -3317,22 +3324,24 @@ button {
 }
 
 .music-track-provider {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
 }
 
-@media (max-width: 640px) {
-  .music-dock--expanded,
-  .music-dock--mini {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    width: auto;
-    max-width: none;
+@media (max-width: 900px) {
+  .music-section-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
   }
+}
 
+@media (max-width: 640px) {
   .music-link-row {
     grid-template-columns: 1fr;
+  }
+
+  .music-section-sub {
+    white-space: normal;
   }
 }
 

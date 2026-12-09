@@ -61,8 +61,6 @@ function LibraryApp() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRandomOpen, setIsRandomOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
-  const [isMusicOpen, setIsMusicOpen] = useState(false);
-  const [musicStatus, setMusicStatus] = useState({ hasTrack: false, isPlaying: false });
 
   // Trạng thái chia sẻ thư viện kiểu Google Drive
   const [myShares, setMyShares] = useState([]);
@@ -563,9 +561,6 @@ function LibraryApp() {
         onAddClick={handleOpenAddModal}
         onRandomClick={() => setIsRandomOpen(true)}
         canPickRandom={!isLoading && !loadError && allBooks.length > 0}
-        onMusicClick={() => setIsMusicOpen((prev) => !prev)}
-        isMusicOpen={isMusicOpen}
-        isMusicPlaying={musicStatus.isPlaying}
         canEdit={canEdit}
         isOwnLibrary={isOwnLibrary}
         shareCount={myShares.length}
@@ -668,6 +663,8 @@ function LibraryApp() {
             onSelectPublisher={setPublisherFilter}
           />
         )}
+
+        <MusicPlayerDock user={user} onNotify={showToast} />
 
         <FilterToolbar
           statusFilter={statusFilter}
@@ -855,13 +852,6 @@ function LibraryApp() {
         user={user}
         shares={myShares}
         onClose={() => setIsShareOpen(false)}
-        onNotify={showToast}
-      />
-
-      <MusicPlayerDock
-        isExpanded={isMusicOpen}
-        onToggleExpand={setIsMusicOpen}
-        onStatusChange={setMusicStatus}
         onNotify={showToast}
       />
 

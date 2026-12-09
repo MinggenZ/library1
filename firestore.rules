@@ -60,6 +60,19 @@ service cloud.firestore {
         );
     }
 
+    function isValidHttpUrl(url, maxLen) {
+      return url is string &&
+        url.size() >= 8 &&
+        url.size() <= maxLen &&
+        url.matches('^https?://.*');
+    }
+
+    function isValidOptionalHttpUrl(url, maxLen) {
+      return url is string &&
+        url.size() <= maxLen &&
+        (url == '' || url.matches('^https?://.*'));
+    }
+
     // Kiểm tra toàn bộ cấu trúc và giới hạn độ dài của thực thể Book (đồng bộ với firebase-blueprint.json)
     function isValidBook(data, expectedOwnerId) {
       return data.keys().hasAll([
@@ -117,6 +130,32 @@ service cloud.firestore {
           data.readingMinutes == null ||
           (data.readingMinutes is int && data.readingMinutes >= 0 && data.readingMinutes <= 1000000)
         ) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Kiểm tra cấu trúc thực thể MusicTrack (đồng bộ với firebase-blueprint.json)
+    function isValidMusicTrack(data, expectedOwnerId) {
+      return data.keys().hasAll([
+          'ownerId', 'kind', 'provider', 'title', 'sourceUrl', 'embedUrl', 'audioUrl',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'kind', 'provider', 'title', 'sourceUrl', 'embedUrl', 'audioUrl',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == expectedOwnerId &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.kind in ['audio', 'embed'] &&
+        data.provider in ['url', 'youtube', 'spotify', 'soundcloud'] &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 150 &&
+        isValidHttpUrl(data.sourceUrl, 1000) &&
+        isValidOptionalHttpUrl(data.embedUrl, 1000) &&
+        isValidOptionalHttpUrl(data.audioUrl, 1000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -188,6 +227,43 @@ service cloud.firestore {
         isValidId(ownerId) &&
         isValidId(bookId) &&
         (request.auth.uid == ownerId || isSharedEditor(ownerId));
+    }
+
+    // Danh sách link nhạc cá nhân đồng bộ giữa các thiết bị cho chính chủ sở hữu
+    match /libraries/{ownerId}/musicTracks/{trackId} {
+      allow get: if isSignedIn() &&
+        isValidId(ownerId) &&
+        isValidId(trackId) &&
+        request.auth.uid == ownerId;
+
+      allow list: if isSignedIn() &&
+        isValidId(ownerId) &&
+        request.auth.uid == ownerId &&
+        resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified() &&
+        isValidId(ownerId) &&
+        isValidId(trackId) &&
+        request.auth.uid == ownerId &&
+        isValidMusicTrack(incoming(), ownerId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(ownerId) &&
+        isValidId(trackId) &&
+        request.auth.uid == ownerId &&
+        isValidMusicTrack(incoming(), ownerId) &&
+        existing().ownerId == ownerId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']);
+
+      allow delete: if isVerified() &&
+        isValidId(ownerId) &&
+        isValidId(trackId) &&
+        request.auth.uid == ownerId;
     }
 
     // Quản lý danh sách người được chia sẻ (kiểu Google Drive)

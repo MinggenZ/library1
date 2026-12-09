@@ -154,12 +154,82 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "MusicTrack": {
+      "title": "MusicTrack",
+      "description": "Đường dẫn nhạc (YouTube, Spotify, SoundCloud hoặc link âm thanh trực tiếp) đồng bộ theo tài khoản Google.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID của chủ sở hữu.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "description": "Kiểu phát nhạc: audio (trực tiếp) hoặc embed (nhúng).",
+          "enum": ["audio", "embed"]
+        },
+        "provider": {
+          "type": "string",
+          "description": "Nguồn nhạc trực tuyến.",
+          "enum": ["url", "youtube", "spotify", "soundcloud"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Tên bài hát hoặc danh sách phát.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Đường dẫn gốc người dùng đã dán.",
+          "minLength": 8,
+          "maxLength": 1000
+        },
+        "embedUrl": {
+          "type": "string",
+          "description": "Đường dẫn iframe nhúng (nếu là YouTube, Spotify, SoundCloud).",
+          "maxLength": 1000
+        },
+        "audioUrl": {
+          "type": "string",
+          "description": "Đường dẫn luồng âm thanh trực tiếp (nếu là link .mp3/audio).",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm thêm bài hát (Firestore serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm cập nhật gần nhất (Firestore serverTimestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "kind",
+        "provider",
+        "title",
+        "sourceUrl",
+        "embedUrl",
+        "audioUrl",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/libraries/{ownerId}/books/{bookId}": {
       "schema": { "$ref": "#/entities/Book" },
       "description": "Danh sách sách thuộc thư viện của ownerId, cho phép chủ sở hữu và những tài khoản Google được chia sẻ trong libraryShares truy cập theo vai trò."
+    },
+    "/libraries/{ownerId}/musicTracks/{trackId}": {
+      "schema": { "$ref": "#/entities/MusicTrack" },
+      "description": "Danh sách link nhạc đồng bộ giữa các thiết bị cho tài khoản của ownerId."
     },
     "/libraryShares/{shareId}": {
       "schema": { "$ref": "#/entities/LibraryShare" },
