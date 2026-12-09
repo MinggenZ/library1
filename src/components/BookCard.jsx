@@ -20,6 +20,7 @@ function StatusIcon({ status }) {
 export default function BookCard({
   book,
   canEdit = true,
+  publisherColor = '',
   onViewDetail,
   onEdit,
   onDelete,
@@ -30,7 +31,7 @@ export default function BookCard({
   const genresText = book.genres?.length ? book.genres.join(' · ') : 'Chưa phân loại';
   const metaParts = [];
   if (book.publisher) metaParts.push(book.publisher);
-  if (book.printYear) metaParts.push(`In ${book.printYear}`);
+  if (book.printYear) metaParts.push(String(book.printYear));
   metaParts.push(genresText);
   const metaLine = metaParts.join(' · ');
 
@@ -106,7 +107,25 @@ export default function BookCard({
           </p>
 
           <div className="book-meta-line" title={metaLine}>
-            {metaLine}
+            {book.publisher && (
+              <>
+                <span
+                  className="publisher-highlight"
+                  style={publisherColor ? { '--pub-color': publisherColor } : undefined}
+                >
+                  <span className="publisher-highlight-swatch" aria-hidden="true" />
+                  <span className="publisher-highlight-name">{book.publisher}</span>
+                </span>
+                <span aria-hidden="true"> · </span>
+              </>
+            )}
+            {book.printYear && (
+              <>
+                <span className="tabular-nums">{book.printYear}</span>
+                <span aria-hidden="true"> · </span>
+              </>
+            )}
+            <span>{genresText}</span>
           </div>
 
           <StarRating rating={book.rating} size={14} />

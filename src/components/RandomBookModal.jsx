@@ -3,6 +3,7 @@ import { Award, Dices, Heart, Pencil, RotateCw, Sparkles, X } from 'lucide-react
 import {
   formatDateVN,
   formatVND,
+  getPublisherColor,
   getReadingProgressSummary,
   isLimitedBook,
   STATUS_LABELS,
@@ -56,6 +57,7 @@ export default function RandomBookModal({
   isOpen,
   allBooks,
   canEdit = true,
+  publisherColorMap,
   onClose,
   onEdit,
 }) {
@@ -337,7 +339,28 @@ export default function RandomBookModal({
                         <div className="detail-meta-item">
                           <span className="detail-meta-label">Nhà phát hành</span>
                           <span className="detail-meta-value">
-                            {winnerBook.publisher ? winnerBook.publisher : 'Chưa cập nhật'}
+                            {winnerBook.publisher ? (
+                              <span
+                                className="publisher-highlight"
+                                style={
+                                  getPublisherColor(winnerBook.publisher, publisherColorMap)
+                                    ? {
+                                        '--pub-color': getPublisherColor(
+                                          winnerBook.publisher,
+                                          publisherColorMap
+                                        ),
+                                      }
+                                    : undefined
+                                }
+                              >
+                                <span className="publisher-highlight-swatch" aria-hidden="true" />
+                                <span className="publisher-highlight-name">
+                                  {winnerBook.publisher}
+                                </span>
+                              </span>
+                            ) : (
+                              'Chưa cập nhật'
+                            )}
                           </span>
                         </div>
 

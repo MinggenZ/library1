@@ -51,6 +51,95 @@ export const SORT_OPTIONS = [
   { value: 'printYear_asc', label: 'Năm in cũ nhất' },
 ];
 
+// Bảng màu thống nhất giữa biểu đồ nhà phát hành và highlight trên từng quyển sách
+const PUBLISHER_CHART_COLORS = [
+  '#1e4d3b', // Xanh rêu chủ đạo
+  '#2f7a5e', // Xanh ngọc trầm
+  '#d97706', // Vàng hổ phách
+  '#2563eb', // Xanh dương
+  '#0f766e', // Xanh cổ vịt
+  '#7c3aed', // Tím nhẹ
+  '#db2777', // Hồng sẫm
+  '#65a30d', // Xanh ô liu
+  '#0284c7', // Xanh da trời
+  '#dc2626', // Đỏ san hô
+  '#475569', // Xám đá
+  '#b45309', // Nâu đồng
+];
+
+const PUBLISHER_UNASSIGNED_COLOR = '#94a3b8';
+
+function resolveSliceColor(key, index) {
+  if (key === '__none__') return PUBLISHER_UNASSIGNED_COLOR;
+  if (index < PUBLISHER_CHART_COLORS.length) return PUBLISHER_CHART_COLORS[index];
+  const hue = (index * 47) % 360;
+  return `hsl(${hue}, 52%, 44%)`;
+}
+
+/**
+ * Thống kê danh sách nhà phát hành kèm màu tương ứng như biểu đồ và trả về Map tra cứu nhanh theo tên.
+ */
+export function buildPublisherSlices(books) {
+  const map = new Map();
+  const list = Array.isArray(books) ? books : [];
+
+  for (const book of list) {
+    const rawName = (book?.publisher || '').trim();
+    const key = rawName ? rawName.toLowerCase() : '__none__';
+    const label = rawName || 'Chưa cập nhật';
+
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        label,
+        value: rawName ? rawName : '__none__',
+        count: 0,
+        totalPrice: 0,
+      });
+    }
+
+    const entry = map.get(key);
+    entry.count += 1;
+    entry.totalPrice += Number(book?.price) || 0;
+  }
+
+  const sorted = Array.from(map.values()).sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    if (b.totalPrice !== a.totalPrice) return b.totalPrice - a.totalPrice;
+    return a.label.localeCompare(b.label, 'vi');
+  });
+
+  const totalBooks = list.length || 1;
+  let colorCursor = 0;
+  const colorMap = new Map();
+
+  const slices = sorted.map((row) => {
+    const color =
+      row.key === '__none__'
+        ? PUBLISHER_UNASSIGNED_COLOR
+        : resolveSliceColor(row.key, colorCursor++);
+    const percentage = Math.round((row.count / totalBooks) * 1000) / 10;
+    colorMap.set(row.key, color);
+    return {
+      ...row,
+      color,
+      percentage,
+    };
+  });
+
+  return { slices, colorMap };
+}
+
+/**
+ * Lấy mã màu highlight của một nhà phát hành khớp với màu trong biểu đồ.
+ */
+export function getPublisherColor(publisherName, colorMap) {
+  if (!colorMap || typeof colorMap.get !== 'function') return '';
+  const cleaned = (publisherName || '').trim().toLowerCase();
+  if (!cleaned) return '';
+  return colorMap.get(cleaned) || '';
+}
+
 /**
  * Định dạng số tiền sang chuẩn tiền tệ Việt Nam (ví dụ: 79000 -> "79.000 ₫").
  */

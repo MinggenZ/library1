@@ -14,6 +14,7 @@ import StarRating from './StarRating.jsx';
 export default function BookListRow({
   book,
   canEdit = true,
+  publisherColor = '',
   onViewDetail,
   onEdit,
   onDelete,
@@ -58,9 +59,20 @@ export default function BookListRow({
           )}
         </div>
         <div className="list-author">
-          {book.author}
-          {book.publisher ? ` · ${book.publisher}` : ''}
-          {book.printYear ? ` · In ${book.printYear}` : ''} ·{' '}
+          <span>{book.author}</span>
+          {book.publisher && (
+            <>
+              <span aria-hidden="true"> · </span>
+              <span
+                className="publisher-highlight"
+                style={publisherColor ? { '--pub-color': publisherColor } : undefined}
+              >
+                <span className="publisher-highlight-swatch" aria-hidden="true" />
+                <span className="publisher-highlight-name">{book.publisher}</span>
+              </span>
+            </>
+          )}
+          {book.printYear ? <span className="tabular-nums">{` · ${book.printYear}`}</span> : null} ·{' '}
           <span className={`status-${book.status}`}>{STATUS_LABELS[book.status]}</span>
           {progress.hasAny && (
             <span className="tabular-nums">

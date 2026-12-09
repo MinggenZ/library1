@@ -29,6 +29,7 @@ import ShareLibraryModal from './components/ShareLibraryModal.jsx';
 import StatsBar from './components/StatsBar.jsx';
 import ToastContainer from './components/ToastContainer.jsx';
 import { auth, googleProvider } from './lib/firebase.js';
+import { buildPublisherSlices, getPublisherColor } from './utils/bookHelpers.js';
 
 /**
  * Component gốc quản lý xác thực Google, đồng bộ Firestore thời gian thực và giao diện Thư viện sách.
@@ -302,6 +303,9 @@ function LibraryApp() {
     }
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'vi'));
   }, [allBooks]);
+
+  // Bảng màu nhà phát hành đồng bộ trực tiếp với biểu đồ tròn
+  const publisherColorMap = useMemo(() => buildPublisherSlices(allBooks).colorMap, [allBooks]);
 
   useEffect(() => {
     if (genreFilter && availableGenres.length > 0 && !availableGenres.includes(genreFilter)) {
@@ -831,6 +835,7 @@ function LibraryApp() {
                 key={book.id}
                 book={book}
                 canEdit={canEdit}
+                publisherColor={getPublisherColor(book.publisher, publisherColorMap)}
                 onViewDetail={setDetailBook}
                 onEdit={handleOpenEditModal}
                 onDelete={handleRequestDelete}
@@ -847,6 +852,7 @@ function LibraryApp() {
                 key={book.id}
                 book={book}
                 canEdit={canEdit}
+                publisherColor={getPublisherColor(book.publisher, publisherColorMap)}
                 onViewDetail={setDetailBook}
                 onEdit={handleOpenEditModal}
                 onDelete={handleRequestDelete}
@@ -860,6 +866,7 @@ function LibraryApp() {
       <BookDetailModal
         book={activeDetailBook}
         canEdit={canEdit}
+        publisherColorMap={publisherColorMap}
         onClose={() => setDetailBook(null)}
         onEdit={handleOpenEditModal}
         onDelete={handleRequestDelete}
@@ -887,6 +894,7 @@ function LibraryApp() {
         isOpen={isRandomOpen}
         allBooks={allBooks}
         canEdit={canEdit}
+        publisherColorMap={publisherColorMap}
         onClose={() => setIsRandomOpen(false)}
         onEdit={handleOpenEditModal}
       />

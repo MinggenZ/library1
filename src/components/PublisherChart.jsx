@@ -1,30 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, PieChart } from 'lucide-react';
-
-// Bảng màu hài hòa với tông trắng - xanh rêu của thư viện
-const CHART_COLORS = [
-  '#1e4d3b', // Xanh rêu chủ đạo
-  '#2f7a5e', // Xanh ngọc trầm
-  '#d97706', // Vàng hổ phách
-  '#2563eb', // Xanh dương
-  '#0f766e', // Xanh cổ vịt
-  '#7c3aed', // Tím nhẹ
-  '#db2777', // Hồng sẫm
-  '#65a30d', // Xanh ô liu
-  '#0284c7', // Xanh da trời
-  '#dc2626', // Đỏ san hô
-  '#475569', // Xám đá
-  '#b45309', // Nâu đồng
-];
-
-const UNASSIGNED_COLOR = '#94a3b8';
-
-function getSliceColor(row, index) {
-  if (row.key === '__none__') return UNASSIGNED_COLOR;
-  if (index < CHART_COLORS.length) return CHART_COLORS[index];
-  const hue = (index * 47) % 360;
-  return `hsl(${hue}, 52%, 44%)`;
-}
+import { buildPublisherSlices } from '../utils/bookHelpers.js';
 
 /**
  * Biểu đồ hình tròn (donut) thống kê tỷ lệ sách và tổng tiền theo nhà phát hành.
@@ -34,51 +10,7 @@ export default function PublisherChart({ books, activePublisher, onSelectPublish
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [hoveredKey, setHoveredKey] = useState('');
 
-  const publisherSlices = useMemo(() => {
-    const map = new Map();
-
-    for (const book of books) {
-      const rawName = (book.publisher || '').trim();
-      const key = rawName ? rawName.toLowerCase() : '__none__';
-      const label = rawName || 'Chưa cập nhật';
-
-      if (!map.has(key)) {
-        map.set(key, {
-          key,
-          label,
-          value: rawName ? rawName : '__none__',
-          count: 0,
-          totalPrice: 0,
-        });
-      }
-
-      const entry = map.get(key);
-      entry.count += 1;
-      entry.totalPrice += Number(book.price) || 0;
-    }
-
-    const sorted = Array.from(map.values()).sort((a, b) => {
-      if (b.count !== a.count) return b.count - a.count;
-      if (b.totalPrice !== a.totalPrice) return b.totalPrice - a.totalPrice;
-      return a.label.localeCompare(b.label, 'vi');
-    });
-
-    const totalBooks = books.length || 1;
-    let colorCursor = 0;
-
-    return sorted.map((row) => {
-      const color =
-        row.key === '__none__'
-          ? UNASSIGNED_COLOR
-          : getSliceColor(row, colorCursor++);
-      const percentage = Math.round((row.count / totalBooks) * 1000) / 10;
-      return {
-        ...row,
-        color,
-        percentage,
-      };
-    });
-  }, [books]);
+  const publisherSlices = useMemo(() => buildPublisherSlices(books).slices, [books]);
 
   if (!books.length) return null;
 

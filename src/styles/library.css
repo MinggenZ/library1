@@ -611,10 +611,39 @@ button {
 
 .book-meta-line {
   font-size: 0.8rem;
+  line-height: 1.5;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.publisher-highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--pub-color, #94a3b8) 14%, transparent);
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.35;
+  vertical-align: middle;
+  max-width: 100%;
+}
+
+.publisher-highlight-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background-color: var(--pub-color, #94a3b8);
+  flex-shrink: 0;
+}
+
+.publisher-highlight-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .book-card-footer {

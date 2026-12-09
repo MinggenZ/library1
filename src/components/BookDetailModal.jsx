@@ -4,6 +4,7 @@ import {
   STATUS_LABELS,
   formatDateVN,
   formatVND,
+  getPublisherColor,
   getReadingProgressSummary,
   isLimitedBook,
 } from '../utils/bookHelpers.js';
@@ -18,6 +19,7 @@ import StarRating from './StarRating.jsx';
 export default function BookDetailModal({
   book,
   canEdit = true,
+  publisherColorMap,
   onClose,
   onEdit,
   onDelete,
@@ -70,6 +72,7 @@ export default function BookDetailModal({
 
   const isLimited = isLimitedBook(book);
   const isFavorite = Boolean(book.isFavorite);
+  const publisherColor = getPublisherColor(book.publisher, publisherColorMap);
   const genresDisplay = book.genres?.length ? book.genres.join(' · ') : 'Chưa gắn thể loại';
   const progress = getReadingProgressSummary(book);
 
@@ -244,7 +247,17 @@ export default function BookDetailModal({
                 <div className="detail-meta-item">
                   <span className="detail-meta-label">Nhà phát hành</span>
                   <span className="detail-meta-value">
-                    {book.publisher ? book.publisher : 'Chưa cập nhật'}
+                    {book.publisher ? (
+                      <span
+                        className="publisher-highlight"
+                        style={publisherColor ? { '--pub-color': publisherColor } : undefined}
+                      >
+                        <span className="publisher-highlight-swatch" aria-hidden="true" />
+                        <span className="publisher-highlight-name">{book.publisher}</span>
+                      </span>
+                    ) : (
+                      'Chưa cập nhật'
+                    )}
                   </span>
                 </div>
 
