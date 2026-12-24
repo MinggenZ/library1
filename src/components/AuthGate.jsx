@@ -1,8 +1,9 @@
 import { BookMarked, LogIn, Moon, Sun } from 'lucide-react';
+import authReadingImg from '../assets/images/auth_reading_corner_1798133584090.jpg';
 
 /**
- * Màn hình đăng nhập Google khi người dùng chưa xác thực.
- * Giúp đồng bộ và bảo vệ tủ sách riêng tư trên cả máy tính lẫn điện thoại.
+ * Màn hình đăng nhập Google theo bố cục 2 cột gọn gàng:
+ * ảnh góc đọc sách bên trái và khu vực đăng nhập rõ ràng bên phải.
  */
 export default function AuthGate({ onSignIn, isSigningIn, authError, theme, onToggleTheme }) {
   const isDark = theme === 'dark';
@@ -22,31 +23,42 @@ export default function AuthGate({ onSignIn, isSigningIn, authError, theme, onTo
         </button>
       )}
 
-      <div className="auth-card">
-        <div className="auth-logo" aria-hidden="true">
-          <BookMarked size={26} strokeWidth={2} />
+      <div className="auth-split-card">
+        <div className="auth-media" aria-hidden="true">
+          <img
+            src={authReadingImg}
+            alt=""
+            className="auth-media-img"
+            referrerPolicy="no-referrer"
+          />
         </div>
-        <h1 className="auth-title">Thư viện sách cá nhân</h1>
-        <p className="auth-desc">
-          Đăng nhập bằng tài khoản Google để lưu trữ và đồng bộ tủ sách của riêng bạn giữa điện
-          thoại và máy tính mọi lúc mọi nơi.
-        </p>
 
-        {authError && (
-          <div className="auth-error" role="alert">
-            {authError}
+        <div className="auth-content">
+          <div className="auth-logo" aria-hidden="true">
+            <BookMarked size={22} strokeWidth={1.9} />
           </div>
-        )}
+          <h1 className="auth-title">Thư viện sách cá nhân</h1>
+          <p className="auth-desc">
+            Lưu trữ kệ sách, theo dõi tiến độ đọc, đánh dấu cuốn yêu thích và nghe nhạc nền đồng
+            bộ trên tài khoản Google của bạn.
+          </p>
 
-        <button
-          type="button"
-          className="btn btn-primary auth-submit-btn"
-          onClick={onSignIn}
-          disabled={isSigningIn}
-        >
-          <LogIn size={18} aria-hidden="true" />
-          <span>{isSigningIn ? 'Đang kết nối...' : 'Đăng nhập với Google'}</span>
-        </button>
+          {authError && (
+            <div className="auth-error" role="alert">
+              {authError}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-primary auth-submit-btn"
+            onClick={onSignIn}
+            disabled={isSigningIn}
+          >
+            <LogIn size={18} aria-hidden="true" />
+            <span>{isSigningIn ? 'Đang kết nối...' : 'Đăng nhập với Google'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -53,18 +53,18 @@ export const SORT_OPTIONS = [
 
 // Bảng màu thống nhất giữa biểu đồ nhà phát hành và highlight trên từng quyển sách
 const PUBLISHER_CHART_COLORS = [
-  '#1e4d3b', // Xanh rêu chủ đạo
-  '#2f7a5e', // Xanh ngọc trầm
-  '#d97706', // Vàng hổ phách
-  '#2563eb', // Xanh dương
+  '#16805a', // Xanh ngọc lục bảo
+  '#e07a24', // Cam hổ phách
+  '#2563eb', // Xanh dương cobalt
+  '#d93052', // Đỏ hoa hồng
+  '#0891b2', // Xanh ngọc biển
+  '#8b5cf6', // Tím oải hương đậm
+  '#ca8a04', // Vàng nghệ
+  '#65a30d', // Xanh chanh dịu
+  '#c026d3', // Hồng tím berry
+  '#dc2626', // Đỏ son
   '#0f766e', // Xanh cổ vịt
-  '#7c3aed', // Tím nhẹ
-  '#db2777', // Hồng sẫm
-  '#65a30d', // Xanh ô liu
-  '#0284c7', // Xanh da trời
-  '#dc2626', // Đỏ san hô
   '#475569', // Xám đá
-  '#b45309', // Nâu đồng
 ];
 
 const PUBLISHER_UNASSIGNED_COLOR = '#94a3b8';

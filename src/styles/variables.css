@@ -1,82 +1,143 @@
 /*
- * Bảng biến CSS tập trung cho toàn bộ ứng dụng Thư viện sách cá nhân.
- * Hỗ trợ đầy đủ cả giao diện Sáng (mặc định) và giao diện Tối ([data-theme="dark"]).
+ * Bảng biến CSS tập trung cho Thư viện sách cá nhân.
+ * Hướng thị giác: Tông xanh Cobalt hoàng gia nổi bật kết hợp nền giấy sáng sạch,
+ * xanh navy đậm ánh vàng đồng cho khối tổng giá trị, cam đất cho nhạc và đỏ hoa hồng cho yêu thích.
+ * Hỗ trợ đầy đủ giao diện Sáng (mặc định) và Tối ([data-theme="dark"]).
  */
 :root {
   color-scheme: light;
 
-  /* Bảng màu giao diện Sáng (60% trắng chủ đạo - 30% bề mặt & chữ - 10% màu nhấn hiện đại) */
-  --bg-canvas: #ffffff;
-  --bg-canvas-transparent: rgba(255, 255, 255, 0);
-  --bg-subtle: #f8fafc;
+  /* 60% Nền giấy đá ấm sạch, làm nổi bìa sách và sắc xanh Cobalt */
+  --bg-canvas: #f7f5f1;
+  --bg-canvas-gradient: #f7f5f1;
+  --bg-canvas-transparent: rgba(247, 245, 241, 0);
+  --bg-subtle: #efece6;
   --bg-surface: #ffffff;
-  --bg-muted: #f1f5f9;
-  --bg-accent-soft: #eef5f1;
-  --bg-header: rgba(255, 255, 255, 0.94);
-  --bg-backdrop: rgba(15, 23, 42, 0.45);
-  --bg-cover-fallback: linear-gradient(155deg, #f8fafc 0%, #eef5f1 100%);
-  --bg-skeleton: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-  --bg-reel-highlight: rgba(238, 245, 241, 0.35);
-  --bg-reel-ring: rgba(30, 77, 59, 0.08);
-  --bg-chip-remove-hover: rgba(30, 77, 59, 0.14);
+  --bg-muted: #e5e2db;
+  --bg-accent-soft: #e6eeff;
+  --bg-header: rgba(247, 245, 241, 0.92);
+  --bg-backdrop: rgba(15, 20, 30, 0.56);
+  --bg-cover-fallback: linear-gradient(155deg, #2457d6 0%, #122a66 100%);
+  --bg-skeleton: linear-gradient(90deg, #ece9e2 25%, #e2ded6 50%, #ece9e2 75%);
+  --bg-reel-highlight: rgba(230, 238, 255, 0.78);
+  --bg-reel-ring: rgba(31, 86, 216, 0.14);
+  --bg-chip-remove-hover: rgba(31, 86, 216, 0.18);
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  /* Hệ mực chữ rõ độ tương phản WCAG AA */
+  --text-primary: #171d29;
+  --text-secondary: #414a5c;
+  --text-muted: #626c80;
   --text-inverse: #ffffff;
 
-  /* Màu nhấn xanh rêu hiện đại & màu trạng thái */
-  --accent-primary: #1e4d3b;
-  --accent-primary-hover: #163a2c;
-  --accent-text: #1e4d3b;
-  --accent-star: #d97706;
-  --accent-star-muted: #cbd5e1;
+  /* 10% Màu chủ đạo Xanh Cobalt nổi bật */
+  --accent-primary: #1f56d8;
+  --accent-primary-hover: #1843b0;
+  --accent-primary-gradient: #1f56d8;
+  --accent-text: #1b4bc0;
+  --accent-brass: #b87314;
+  --accent-brass-soft: rgba(184, 115, 20, 0.14);
+  --accent-star: #e08a0b;
+  --accent-star-muted: #dad6ce;
+
+  /* Chỉ báo màu ngữ nghĩa tách bạch với màu chủ đạo xanh Cobalt */
+  --stat-all-bg: #ffffff;
+  --stat-all-border: #e2dfd7;
+  --stat-all-icon-bg: transparent;
+  --stat-all-icon-fg: #1f56d8;
+  --stat-all-accent: #1f56d8;
+
+  --stat-read-bg: #ffffff;
+  --stat-read-border: #e2dfd7;
+  --stat-read-icon-bg: transparent;
+  --stat-read-icon-fg: #0d8a8a;
+  --stat-read-accent: #0d8a8a;
+
+  --stat-reading-bg: #ffffff;
+  --stat-reading-border: #e2dfd7;
+  --stat-reading-icon-bg: transparent;
+  --stat-reading-icon-fg: #d97706;
+  --stat-reading-accent: #d97706;
+
+  --stat-unread-bg: #ffffff;
+  --stat-unread-border: #e2dfd7;
+  --stat-unread-icon-bg: transparent;
+  --stat-unread-icon-fg: #64748b;
+  --stat-unread-accent: #64748b;
+
+  /* Màu điểm nhấn riêng cho Trình nghe nhạc (cam đất / vermilion ấm) */
+  --music-accent: #d14b32;
+  --music-accent-hover: #b23c26;
+  --music-accent-soft: rgba(209, 75, 50, 0.11);
+  --music-border: #e2dfd7;
+  --music-card-bg: #ffffff;
+
+  /* Biểu đồ nhà phát hành trên nền sạch để màu lát cắt nổi bật */
+  --chart-accent: #0284c7;
+  --chart-accent-soft: rgba(2, 132, 199, 0.1);
+  --chart-border: #e2dfd7;
+  --chart-card-bg: #ffffff;
+
   --favorite-accent: #e11d48;
-  --favorite-bg-soft: rgba(225, 29, 72, 0.11);
+  --favorite-bg-soft: rgba(225, 29, 72, 0.1);
   --favorite-border: rgba(225, 29, 72, 0.34);
 
-  --status-read-text: #15803d;
-  --status-reading-text: #1d4ed8;
-  --status-unread-text: #475569;
+  /* Điểm neo tối xanh Navy đậm ánh vàng kim cho Tổng giá trị kệ sách */
+  --money-card-bg: #152242;
+  --money-card-border: #152242;
+  --money-card-label: rgba(241, 245, 255, 0.8);
+  --money-card-value: #f8cb66;
 
-  --color-success: #16a34a;
-  --color-success-bg: #f0fdf4;
-  --color-success-border: #bbf7d0;
-  --color-success-text: #166534;
+  /* Dải mở đầu sạch trên nền sáng */
+  --hero-bg: #ffffff;
+  --hero-border: #e2dfd7;
+  --hero-scrim-solid: #ffffff;
+  --hero-photo-scrim: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.82) 20%,
+    rgba(255, 255, 255, 0) 56%
+  );
 
-  --color-danger: #dc2626;
-  --color-danger-hover: #b91c1c;
+  --status-read-text: #0f766e;
+  --status-reading-text: #c26106;
+  --status-unread-text: #526074;
+
+  --color-success: #0f766e;
+  --color-success-bg: #effafa;
+  --color-success-border: #99dedd;
+  --color-success-text: #115e59;
+
+  --color-danger: #c92a2a;
+  --color-danger-hover: #a61e1e;
   --color-danger-bg: #fef2f2;
-  --color-danger-border: #fecaca;
-  --color-danger-text: #991b1b;
+  --color-danger-border: #f8c8c8;
+  --color-danger-text: #8f1d1d;
 
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #fde68a;
-  --color-warning-text: #92400e;
+  --color-warning-bg: #fef8e7;
+  --color-warning-border: #efd38e;
+  --color-warning-text: #7a4b0b;
 
-  /* Đường viền mảnh */
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --border-focus: #1e4d3b;
+  /* Đường viền mảnh tông đá ấm */
+  --border-subtle: #e2dfd7;
+  --border-strong: #c9c5bc;
+  --border-focus: #1f56d8;
 
-  /* Bảng màu đặc biệt cho sách gắn tag Limited (Light Mode) */
-  --limited-bg: linear-gradient(175deg, #fffdf8 0%, #fcf4e1 100%);
-  --limited-footer-bg: #f8edd4;
-  --limited-border: #cfa44e;
-  --limited-border-subtle: rgba(180, 130, 42, 0.24);
-  --limited-border-hover: #a87b24;
-  --limited-accent: #916210;
-  --limited-accent-soft: rgba(207, 164, 78, 0.16);
-  --limited-ribbon-bg: linear-gradient(160deg, #2d2210 0%, #4d3917 100%);
-  --limited-ribbon-text: #fae19e;
-  --limited-shadow: 0 6px 18px -6px rgba(155, 111, 32, 0.22);
-  --limited-shadow-hover: 0 14px 28px -6px rgba(155, 111, 32, 0.3);
+  /* Phiên bản Limited — tinh tế kiểu ấn bản bìa cứng mạ vàng */
+  --limited-bg: #fffdf7;
+  --limited-footer-bg: #f8f0dc;
+  --limited-border: #cfa041;
+  --limited-border-subtle: rgba(184, 128, 30, 0.28);
+  --limited-border-hover: #ad7e1c;
+  --limited-accent: #8f5c06;
+  --limited-accent-soft: rgba(207, 160, 65, 0.16);
+  --limited-ribbon-bg: #2e2008;
+  --limited-ribbon-text: #f7db8f;
+  --limited-shadow: 0 6px 18px -10px rgba(154, 102, 16, 0.28);
+  --limited-shadow-hover: 0 14px 28px -10px rgba(154, 102, 16, 0.36);
 
-  /* Kiểu chữ (Lora cho tiêu đề, Plus Jakarta Sans cho nội dung) */
   --font-display: 'Lora', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Thang khoảng cách */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -86,95 +147,144 @@
   --space-8: 32px;
   --space-10: 40px;
 
-  /* Bo góc nhất quán */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 18px;
 
-  /* Đổ bóng nhẹ, tối giản */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-hover: 0 10px 24px -6px rgba(15, 23, 42, 0.09);
-  --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.18);
-  --shadow-toast: 0 12px 28px -6px rgba(15, 23, 42, 0.14);
+  --shadow-card: 0 1px 2px rgba(23, 29, 41, 0.04);
+  --shadow-hover: 0 12px 24px -10px rgba(23, 29, 41, 0.14);
+  --shadow-modal: 0 24px 48px -14px rgba(15, 20, 30, 0.26);
+  --shadow-toast: 0 10px 24px -6px rgba(15, 20, 30, 0.18);
 
-  /* Chuyển động mượt */
-  --transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* Chiều rộng tối đa khung nội dung */
+  --transition-fast: 180ms cubic-bezier(0.16, 1, 0.3, 1);
   --container-max: 1280px;
 }
 
-/* Giao diện Tối (Dark Mode) */
+/* Giao diện Tối (Dark Mode — nền xanh đêm sâu, chữ sắc nét, điểm nhấn Cobalt sáng) */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg-canvas: #0b1116;
-  --bg-canvas-transparent: rgba(11, 17, 22, 0);
-  --bg-subtle: #111921;
-  --bg-surface: #15202b;
-  --bg-muted: #1e293b;
-  --bg-accent-soft: rgba(52, 211, 153, 0.14);
-  --bg-header: rgba(11, 17, 22, 0.9);
-  --bg-backdrop: rgba(2, 6, 12, 0.72);
-  --bg-cover-fallback: linear-gradient(155deg, #17232d 0%, #132c24 100%);
-  --bg-skeleton: linear-gradient(90deg, #16212b 25%, #22303e 50%, #16212b 75%);
-  --bg-reel-highlight: rgba(52, 211, 153, 0.12);
-  --bg-reel-ring: rgba(52, 211, 153, 0.14);
-  --bg-chip-remove-hover: rgba(74, 222, 154, 0.22);
+  --bg-canvas: #0f141e;
+  --bg-canvas-gradient: #0f141e;
+  --bg-canvas-transparent: rgba(15, 20, 30, 0);
+  --bg-subtle: #141b28;
+  --bg-surface: #182030;
+  --bg-muted: #212c40;
+  --bg-accent-soft: rgba(77, 130, 245, 0.16);
+  --bg-header: rgba(15, 20, 30, 0.9);
+  --bg-backdrop: rgba(6, 9, 14, 0.78);
+  --bg-cover-fallback: linear-gradient(155deg, #2563eb 0%, #16306e 100%);
+  --bg-skeleton: linear-gradient(90deg, #161e2c 25%, #222d42 50%, #161e2c 75%);
+  --bg-reel-highlight: rgba(77, 130, 245, 0.16);
+  --bg-reel-ring: rgba(77, 130, 245, 0.22);
+  --bg-chip-remove-hover: rgba(77, 130, 245, 0.26);
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-primary: #f1f4fa;
+  --text-secondary: #c7d0e0;
+  --text-muted: #8e9bb2;
   --text-inverse: #ffffff;
 
-  --accent-primary: #257a5a;
-  --accent-primary-hover: #1f664b;
-  --accent-text: #4ade9a;
-  --accent-star: #fbbf24;
-  --accent-star-muted: #334155;
+  --accent-primary: #3b78f6;
+  --accent-primary-hover: #2d65dc;
+  --accent-primary-gradient: #3b78f6;
+  --accent-text: #7cb0ff;
+  --accent-brass: #f0c264;
+  --accent-brass-soft: rgba(240, 194, 100, 0.16);
+  --accent-star: #f5bf4e;
+  --accent-star-muted: #313c52;
+
+  --stat-all-bg: #182030;
+  --stat-all-border: #263147;
+  --stat-all-icon-bg: transparent;
+  --stat-all-icon-fg: #7cb0ff;
+  --stat-all-accent: #7cb0ff;
+
+  --stat-read-bg: #182030;
+  --stat-read-border: #263147;
+  --stat-read-icon-bg: transparent;
+  --stat-read-icon-fg: #38d2c6;
+  --stat-read-accent: #38d2c6;
+
+  --stat-reading-bg: #182030;
+  --stat-reading-border: #263147;
+  --stat-reading-icon-bg: transparent;
+  --stat-reading-icon-fg: #fbbf24;
+  --stat-reading-accent: #fbbf24;
+
+  --stat-unread-bg: #182030;
+  --stat-unread-border: #263147;
+  --stat-unread-icon-bg: transparent;
+  --stat-unread-icon-fg: #9aa7bc;
+  --stat-unread-accent: #9aa7bc;
+
+  --music-accent: #f27c5f;
+  --music-accent-hover: #e56a4b;
+  --music-accent-soft: rgba(242, 124, 95, 0.16);
+  --music-border: #263147;
+  --music-card-bg: #182030;
+
+  --chart-accent: #38bdf8;
+  --chart-accent-soft: rgba(56, 189, 248, 0.14);
+  --chart-border: #263147;
+  --chart-card-bg: #182030;
+
   --favorite-accent: #fb7185;
   --favorite-bg-soft: rgba(251, 113, 133, 0.16);
-  --favorite-border: rgba(251, 113, 133, 0.4);
+  --favorite-border: rgba(251, 113, 133, 0.42);
 
-  --status-read-text: #4ade80;
-  --status-reading-text: #60a5fa;
-  --status-unread-text: #94a3b8;
+  --money-card-bg: #101b36;
+  --money-card-border: #2c4375;
+  --money-card-label: rgba(235, 241, 255, 0.78);
+  --money-card-value: #f8cb66;
 
-  --color-success: #4ade80;
-  --color-success-bg: #052e16;
-  --color-success-border: #166534;
-  --color-success-text: #bbf7d0;
+  --hero-bg: #182030;
+  --hero-border: #263147;
+  --hero-scrim-solid: #182030;
+  --hero-photo-scrim: linear-gradient(
+    90deg,
+    #182030 0%,
+    rgba(24, 32, 48, 0.8) 24%,
+    rgba(24, 32, 48, 0.08) 62%
+  );
 
-  --color-danger: #ef4444;
-  --color-danger-hover: #dc2626;
-  --color-danger-bg: #450a0a;
-  --color-danger-border: #991b1b;
+  --status-read-text: #38d2c6;
+  --status-reading-text: #fbbf24;
+  --status-unread-text: #9aa7bc;
+
+  --color-success: #2dd4bf;
+  --color-success-bg: #0f2728;
+  --color-success-border: #1d5758;
+  --color-success-text: #b7f5ee;
+
+  --color-danger: #f0655e;
+  --color-danger-hover: #e05049;
+  --color-danger-bg: #321619;
+  --color-danger-border: #722c31;
   --color-danger-text: #fecaca;
 
-  --color-warning-bg: #422006;
-  --color-warning-border: #854d0e;
-  --color-warning-text: #fde68a;
+  --color-warning-bg: #2f230e;
+  --color-warning-border: #6c4f1d;
+  --color-warning-text: #f5db9c;
 
-  --border-subtle: #243240;
-  --border-strong: #374a5e;
-  --border-focus: #34d399;
+  --border-subtle: #263147;
+  --border-strong: #394865;
+  --border-focus: #6ca2ff;
 
-  /* Bảng màu đặc biệt cho sách gắn tag Limited (Dark Mode) */
-  --limited-bg: linear-gradient(175deg, #1d1911 0%, #15120c 100%);
-  --limited-footer-bg: #201a10;
-  --limited-border: rgba(226, 182, 89, 0.52);
-  --limited-border-subtle: rgba(226, 182, 89, 0.22);
-  --limited-border-hover: #ebc46e;
-  --limited-accent: #f3ca6e;
-  --limited-accent-soft: rgba(226, 182, 89, 0.16);
-  --limited-ribbon-bg: linear-gradient(160deg, #e0b252 0%, #f5d68a 100%);
-  --limited-ribbon-text: #1c1507;
-  --limited-shadow: 0 8px 22px -6px rgba(212, 166, 74, 0.18);
-  --limited-shadow-hover: 0 16px 32px -6px rgba(226, 182, 89, 0.28);
+  --limited-bg: #201c12;
+  --limited-footer-bg: #2a2314;
+  --limited-border: rgba(240, 194, 100, 0.52);
+  --limited-border-subtle: rgba(240, 194, 100, 0.24);
+  --limited-border-hover: #f6d380;
+  --limited-accent: #f6d380;
+  --limited-accent-soft: rgba(240, 194, 100, 0.16);
+  --limited-ribbon-bg: #e8b84b;
+  --limited-ribbon-text: #1c1304;
+  --limited-shadow: 0 6px 20px -8px rgba(219, 168, 62, 0.22);
+  --limited-shadow-hover: 0 14px 28px -8px rgba(240, 194, 100, 0.3);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-hover: 0 12px 26px -6px rgba(0, 0, 0, 0.45);
-  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
-  --shadow-toast: 0 12px 28px -6px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-hover: 0 12px 24px -10px rgba(0, 0, 0, 0.54);
+  --shadow-modal: 0 24px 48px -14px rgba(0, 0, 0, 0.74);
+  --shadow-toast: 0 10px 24px -6px rgba(0, 0, 0, 0.58);
 }

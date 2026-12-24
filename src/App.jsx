@@ -21,6 +21,7 @@ import ConfirmDeleteModal from './components/ConfirmDeleteModal.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import FilterToolbar from './components/FilterToolbar.jsx';
 import HeaderBar from './components/HeaderBar.jsx';
+import LibraryHero from './components/LibraryHero.jsx';
 import MusicPlayerDock from './components/MusicPlayerDock.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import PublisherChart from './components/PublisherChart.jsx';
@@ -93,7 +94,7 @@ function LibraryApp() {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#0b1116' : '#1e4d3b');
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0f141e' : '#1f56d8');
     }
   }, [theme]);
 
@@ -276,6 +277,12 @@ function LibraryApp() {
 
   const favoriteCount = useMemo(
     () => allBooks.filter((book) => Boolean(book.isFavorite)).length,
+    [allBooks]
+  );
+
+  // Quyển sách đang đọc để mở nhanh ngay từ phần đầu trang
+  const currentlyReadingBook = useMemo(
+    () => allBooks.find((book) => book.status === 'dang_doc') || null,
     [allBooks]
   );
 
@@ -692,21 +699,21 @@ function LibraryApp() {
           </section>
         )}
 
+        <LibraryHero
+          userName={user.displayName || ''}
+          stats={stats}
+          favoriteCount={favoriteCount}
+          isOwnLibrary={isOwnLibrary}
+          sharedOwnerLabel={activeSharedEntry?.ownerName || activeSharedEntry?.ownerEmail || ''}
+          readingBook={currentlyReadingBook}
+          onOpenBook={setDetailBook}
+        />
+
         <StatsBar
           stats={stats}
           activeStatus={statusFilter}
           onSelectStatus={setStatusFilter}
         />
-
-        {!isLoading && !loadError && allBooks.length > 0 && (
-          <PublisherChart
-            books={allBooks}
-            activePublisher={publisherFilter}
-            onSelectPublisher={setPublisherFilter}
-          />
-        )}
-
-        <MusicPlayerDock user={user} onNotify={showToast} />
 
         <FilterToolbar
           statusFilter={statusFilter}
@@ -733,11 +740,10 @@ function LibraryApp() {
               {hasActiveFilters ? (
                 <>
                   {' '}
-                  theo bộ lọc (tổng{' '}
+                  theo bộ lọc · tổng{' '}
                   <strong>
                     {new Intl.NumberFormat('vi-VN').format(filteredTotalPrice)} ₫
                   </strong>
-                  )
                 </>
               ) : null}
             </span>
@@ -861,6 +867,34 @@ function LibraryApp() {
             ))}
           </section>
         )}
+
+        <section
+          id="library-insights"
+          className="insights-audio-section"
+          aria-label="Phân tích nhà phát hành và góc nghe nhạc"
+        >
+          <div className="section-heading-row">
+            <h2 className="section-heading-title">Phân tích &amp; nghe nhạc</h2>
+          </div>
+
+          <div
+            className={`insights-audio-grid ${
+              !isLoading && !loadError && allBooks.length > 0 ? '' : 'insights-audio-grid--single'
+            }`}
+          >
+            {!isLoading && !loadError && allBooks.length > 0 && (
+              <PublisherChart
+                books={allBooks}
+                activePublisher={publisherFilter}
+                onSelectPublisher={setPublisherFilter}
+              />
+            )}
+
+            <div id="music-deck" className="music-deck-anchor">
+              <MusicPlayerDock user={user} onNotify={showToast} />
+            </div>
+          </div>
+        </section>
       </main>
 
       <BookDetailModal
