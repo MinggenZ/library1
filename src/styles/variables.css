@@ -135,6 +135,19 @@
   --limited-shadow: 0 6px 18px -10px rgba(154, 102, 16, 0.28);
   --limited-shadow-hover: 0 14px 28px -10px rgba(154, 102, 16, 0.36);
 
+  /* Chất liệu kệ sách gỗ sồi ấm (Light Mode) */
+  --shelf-frame-bg: #dfd2bf;
+  --shelf-frame-border: #c6b49a;
+  --shelf-back-bg: linear-gradient(180deg, #ede4d5 0%, #e4d8c5 100%);
+  --shelf-plank-top: linear-gradient(180deg, #c69a68 0%, #ab7c4b 100%);
+  --shelf-plank-front: linear-gradient(180deg, #8f6237 0%, #6d4724 100%);
+  --shelf-plank-highlight: rgba(255, 236, 204, 0.55);
+  --shelf-plank-shadow: rgba(58, 36, 16, 0.28);
+  --shelf-label-bg: rgba(255, 250, 240, 0.94);
+  --shelf-label-border: rgba(112, 78, 42, 0.22);
+  --shelf-stand-bg: #ffffff;
+  --book-edge-color: linear-gradient(90deg, #ede7db 0%, #faf6ee 45%, #dfd7c7 100%);
+
   --font-display: 'Lora', Georgia, serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
@@ -282,6 +295,19 @@
   --limited-ribbon-text: #1c1304;
   --limited-shadow: 0 6px 20px -8px rgba(219, 168, 62, 0.22);
   --limited-shadow-hover: 0 14px 28px -8px rgba(240, 194, 100, 0.3);
+
+  /* Chất liệu kệ sách gỗ óc chó hun khói (Dark Mode) */
+  --shelf-frame-bg: #1c1816;
+  --shelf-frame-border: #382c24;
+  --shelf-back-bg: linear-gradient(180deg, #171b26 0%, #121620 100%);
+  --shelf-plank-top: linear-gradient(180deg, #5d432f 0%, #432f20 100%);
+  --shelf-plank-front: linear-gradient(180deg, #3c291b 0%, #271a11 100%);
+  --shelf-plank-highlight: rgba(245, 210, 165, 0.22);
+  --shelf-plank-shadow: rgba(0, 0, 0, 0.56);
+  --shelf-label-bg: rgba(26, 33, 48, 0.94);
+  --shelf-label-border: rgba(240, 214, 178, 0.16);
+  --shelf-stand-bg: #182030;
+  --book-edge-color: linear-gradient(90deg, #c9c2b6 0%, #dfd9cd 48%, #ada699 100%);
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-hover: 0 12px 24px -10px rgba(0, 0, 0, 0.54);

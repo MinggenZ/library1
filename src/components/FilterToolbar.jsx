@@ -1,4 +1,4 @@
-import { Heart, LayoutGrid, List } from 'lucide-react';
+import { BookOpen, Heart, LayoutGrid, Library, List } from 'lucide-react';
 import { SORT_OPTIONS, STATUS_OPTIONS } from '../utils/bookHelpers.js';
 
 /**
@@ -120,6 +120,26 @@ export default function FilterToolbar({
         </div>
 
         <div className="view-toggle" role="group" aria-label="Chế độ hiển thị">
+          <button
+            type="button"
+            className={`view-toggle-btn ${viewMode === 'shelf' ? 'view-toggle-btn--active' : ''}`}
+            onClick={() => onViewModeChange('shelf')}
+            aria-pressed={viewMode === 'shelf'}
+            title="Bày trí sách trên kệ gỗ"
+          >
+            <BookOpen size={15} aria-hidden="true" />
+            <span>Kệ sách</span>
+          </button>
+          <button
+            type="button"
+            className={`view-toggle-btn ${viewMode === 'spine' ? 'view-toggle-btn--active' : ''}`}
+            onClick={() => onViewModeChange('spine')}
+            aria-pressed={viewMode === 'spine'}
+            title="Xếp sát theo gáy sách trên kệ"
+          >
+            <Library size={15} aria-hidden="true" />
+            <span>Gáy sách</span>
+          </button>
           <button
             type="button"
             className={`view-toggle-btn ${viewMode === 'grid' ? 'view-toggle-btn--active' : ''}`}

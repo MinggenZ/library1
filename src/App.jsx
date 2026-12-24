@@ -17,6 +17,7 @@ import BookCard from './components/BookCard.jsx';
 import BookDetailModal from './components/BookDetailModal.jsx';
 import BookFormModal from './components/BookFormModal.jsx';
 import BookListRow from './components/BookListRow.jsx';
+import BookshelfView from './components/BookshelfView.jsx';
 import ConfirmDeleteModal from './components/ConfirmDeleteModal.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import FilterToolbar from './components/FilterToolbar.jsx';
@@ -54,7 +55,25 @@ function LibraryApp() {
   const [genreFilter, setGenreFilter] = useState('');
   const [publisherFilter, setPublisherFilter] = useState('');
   const [sortBy, setSortBy] = useState('newest');
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem('library_view_mode');
+      if (saved === 'shelf' || saved === 'spine' || saved === 'grid' || saved === 'list') {
+        return saved;
+      }
+    } catch {
+      // Bỏ qua lỗi đọc localStorage
+    }
+    return 'shelf';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('library_view_mode', viewMode);
+    } catch {
+      // Bỏ qua lỗi ghi localStorage
+    }
+  }, [viewMode]);
 
   // Trạng thái các hộp thoại (modal)
   const [detailBook, setDetailBook] = useState(null);
@@ -833,6 +852,22 @@ function LibraryApp() {
             )}
           </div>
         )}
+
+        {!isLoading &&
+          !loadError &&
+          filteredBooks.length > 0 &&
+          (viewMode === 'shelf' || viewMode === 'spine') && (
+            <BookshelfView
+              books={filteredBooks}
+              mode={viewMode}
+              canEdit={canEdit}
+              publisherColorMap={publisherColorMap}
+              onViewDetail={setDetailBook}
+              onEdit={handleOpenEditModal}
+              onDelete={handleRequestDelete}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          )}
 
         {!isLoading && !loadError && filteredBooks.length > 0 && viewMode === 'grid' && (
           <section className="books-grid" aria-label="Danh sách sách dạng lưới">
